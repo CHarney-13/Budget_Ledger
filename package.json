@@ -6,6 +6,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
+    "ai:install": "node scripts/install-model.js",
     "dist": "electron-packager . \"Budget Ledger\" --platform=win32 --arch=x64 --out=dist --overwrite --prune=true"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@ const path = require('path');
 // Docker Model Runner exposes an OpenAI-compatible API on the host when TCP access is enabled
 // (Docker Desktop: Settings > AI > Enable host-side TCP support, default port 12434).
 const DEFAULT_BASE_URL = 'http://localhost:12434/engines/v1';
-const DEFAULT_MODEL = 'ai/smollm3';
+const DEFAULT_MODEL = 'hf.co/ggml-org/SmolLM3-3B-GGUF';
 const REQUEST_TIMEOUT_MS = 120000;
 const MAX_INVOICE_CHARS = 6000;
 
@@ -26,9 +26,14 @@ async function request(endpoint, options = {}) {
 async function getStatus() {
   try {
     const models = await request('/models', { timeout: 4000 });
-    const ids = (models.data || []).map((m) => m.id);
     const model = modelName();
-    return { available: true, model, modelPulled: ids.includes(model), baseUrl: baseUrl() };
+    // Runner lowercases Hugging Face ids and may append a tag such as ":latest"
+    const wanted = model.toLowerCase();
+    const modelPulled = (models.data || []).some((m) => {
+      const id = String(m.id).toLowerCase();
+      return id === wanted || id.startsWith(`${wanted}:`);
+    });
+    return { available: true, model, modelPulled, baseUrl: baseUrl() };
   } catch (err) {
     return { available: false, model: modelName(), modelPulled: false, baseUrl: baseUrl(), error: err.message };
   }

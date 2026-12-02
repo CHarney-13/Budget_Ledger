@@ -3,7 +3,7 @@
 # The Electron app talks to http://localhost:12434/engines/v1 (override with MODEL_RUNNER_URL / MODEL_RUNNER_MODEL).
 models:
   ledger-slm:
-    model: ai/smollm3
+    model: hf.co/ggml-org/SmolLM3-3B-GGUF
 
 services:
   model-warmup:
