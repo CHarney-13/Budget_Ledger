@@ -6,6 +6,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
+    "ai:install": "node scripts/install-model.js",
     "dist": "electron-packager . \"Budget Ledger\" --platform=win32 --arch=x64 --out=dist --overwrite --prune=true"
   },
   "devDependencies": {
@@ -14,6 +15,7 @@
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
+    "pdf-parse": "1.1.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "allowScripts": {

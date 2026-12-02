@@ -24,5 +24,14 @@ contextBridge.exposeInMainWorld('ledger', {
   },
   importData() {
     return ipcRenderer.invoke('ledger:import');
+  },
+  aiStatus() {
+    return ipcRenderer.invoke('ai:status');
+  },
+  aiAdvise(summary) {
+    return ipcRenderer.invoke('ai:advise', summary);
+  },
+  aiImportInvoice(today) {
+    return ipcRenderer.invoke('ai:importInvoice', today);
   }
 });

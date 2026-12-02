@@ -1,0 +1,13 @@
+# Local small language model for the Budget Ledger AI features, served by Docker Model Runner.
+# Start with: docker compose up -d   (then enable host TCP: docker desktop enable model-runner --tcp 12434)
+# The Electron app talks to http://localhost:12434/engines/v1 (override with MODEL_RUNNER_URL / MODEL_RUNNER_MODEL).
+models:
+  ledger-slm:
+    model: hf.co/ggml-org/SmolLM3-3B-GGUF
+
+services:
+  model-warmup:
+    image: alpine:3
+    command: ["true"]
+    models:
+      - ledger-slm

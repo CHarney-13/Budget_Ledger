@@ -2,6 +2,7 @@ const path = require('path');
 const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const XLSX = require('xlsx');
 const { LedgerStore } = require('./db');
+const ai = require('./ai');
 
 let mainWindow;
 let store;
@@ -91,6 +92,28 @@ app.whenReady().then(() => {
 
     store.replaceFromImport(payload);
     return { canceled: false, filePath: result.filePaths[0] };
+  });
+
+  ipcMain.handle('ai:status', () => ai.getStatus());
+  ipcMain.handle('ai:advise', async (_event, summary) => {
+    try {
+      return { ok: true, advice: await ai.adviseOnSpending(summary) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('ai:importInvoice', async (_event, today) => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Upload invoice',
+      properties: ['openFile'],
+      filters: [{ name: 'Invoices', extensions: ['pdf', 'txt', 'csv', 'json', 'md', 'eml'] }]
+    });
+    if (result.canceled || !result.filePaths.length) return { canceled: true };
+    try {
+      return { ok: true, entry: await ai.parseInvoiceFile(result.filePaths[0], today) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
   });
 
   createWindow();
