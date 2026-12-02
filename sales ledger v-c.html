@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ledger</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF0E6;
+    --paper-line: #D6DBC6;
+    --card: #F8F9F3;
+    --ink: #202D24;
+    --ink-soft: #5A6B5C;
+    --ink-faint: #8B9A8C;
+    --brass: #A9843C;
+    --teal: #3E7C88;
+    --green: #33604A;
+    --rust: #A0432B;
+    --radius: 3px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    background-image: repeating-linear-gradient(transparent, transparent 34px, var(--paper-line) 35px);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    padding: 32px 20px 80px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  /* Nav */
+  .top-nav {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .top-nav button {
+    background: none;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12.5px;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+  }
+  .top-nav button.active { background: var(--ink); color: var(--paper); }
+  .top-nav button:not(.active):hover { background: var(--paper-line); }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-size: 34px; margin: 0; letter-spacing: 0.3px; }
+  h1 span { color: var(--brass); font-style: italic; font-weight: 500; }
+  .subtitle { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-soft); margin-top: 2px; }
+
+  .month-nav { display: flex; align-items: center; gap: 10px; font-family: 'IBM Plex Mono', monospace; }
+  .month-nav button { background: none; border: 1px solid var(--ink); color: var(--ink); width: 30px; height: 30px; border-radius: var(--radius); cursor: pointer; font-size: 16px; line-height: 1; }
+  .month-nav button:hover { background: var(--ink); color: var(--paper); }
+  .month-label { font-size: 15px; min-width: 130px; text-align: center; font-weight: 500; }
+
+  .back-link {
+    background: none; border: none; color: var(--ink-soft); cursor: pointer;
+    font-size: 12.5px; padding: 0; margin-bottom: 14px; text-decoration: underline;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .back-link:hover { color: var(--ink); }
+
+  /* Stamp strip (shared) */
+  .stamp-strip { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 22px; flex-wrap: wrap; gap: 16px; }
+  .totals { display: flex; gap: 26px; font-family: 'IBM Plex Mono', monospace; flex-wrap: wrap; }
+  .totals .figure { display: flex; flex-direction: column; gap: 2px; }
+  .totals .label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
+  .totals .value { font-size: 19px; font-weight: 600; }
+  .totals .value.neutral { color: var(--ink); }
+  .totals .value.in { color: var(--green); }
+  .totals .value.out { color: var(--rust); }
+  .stamp {
+    font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 13px; letter-spacing: 2px;
+    text-transform: uppercase; padding: 10px 18px; border: 3px double var(--green); color: var(--green);
+    border-radius: 6px; transform: rotate(-3deg); white-space: nowrap;
+  }
+  .stamp.negative { border-color: var(--rust); color: var(--rust); }
+  .stamp.neutral { border-color: var(--ink-faint); color: var(--ink-soft); }
+
+  /* Goals (budget) */
+  .goals-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; }
+  @media (max-width: 640px) { .goals-row { grid-template-columns: 1fr; } }
+  .goal-card { background: var(--card); border: 1px solid var(--paper-line); border-radius: var(--radius); padding: 14px 16px; }
+  .goal-card h3 { font-family: 'Fraunces', serif; font-size: 14px; font-weight: 600; margin: 0 0 8px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.8px; }
+  .goal-card .goal-input-row { display: flex; align-items: center; gap: 6px; }
+  .goal-card .goal-input-row span.pfx { font-family: 'IBM Plex Mono', monospace; color: var(--ink-soft); }
+  .goal-card input[type="number"] { width: 90px; padding: 5px 7px; border: 1px solid var(--paper-line); border-radius: var(--radius); background: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  .progress-track { height: 8px; background: var(--paper-line); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 4px; transition: width 0.3s ease; }
+  .progress-fill.negative { background: var(--rust); }
+  .goal-note { font-size: 12px; color: var(--ink-soft); margin-top: 6px; font-family: 'IBM Plex Mono', monospace; }
+  .auto-budget-figure { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; color: var(--teal); }
+  .auto-budget-figure .per-week { font-size: 12px; font-weight: 400; color: var(--ink-soft); font-family: 'IBM Plex Sans', sans-serif; }
+  .flex-warning { background: #F1E2DA; border: 1px solid var(--rust); color: var(--rust); border-radius: var(--radius); padding: 10px 14px; font-size: 12.5px; margin-bottom: 22px; line-height: 1.5; }
+  .week-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .week-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .week-row .week-label { width: 92px; flex-shrink: 0; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; }
+  .week-row .week-track { flex: 1; height: 7px; background: var(--paper-line); border-radius: 4px; overflow: hidden; }
+  .week-row .week-fill { height: 100%; background: var(--green); }
+  .week-row .week-fill.negative { background: var(--rust); }
+  .week-row .week-amt { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; width: 108px; text-align: right; flex-shrink: 0; }
+
+  /* Budget columns */
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 640px) { .columns { grid-template-columns: 1fr; } header { flex-direction: column; align-items: flex-start; } }
+  .panel { background: var(--card); border: 1px solid var(--paper-line); border-radius: var(--radius); padding: 18px 18px 14px; }
+  .panel h2 { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; }
+  .panel.income h2 { color: var(--green); }
+  .panel.outgoings h2 { color: var(--rust); }
+  .panel-total { font-family: 'IBM Plex Mono', monospace; font-size: 14px; }
+  ul.entries { list-style: none; margin: 0; padding: 0; }
+  ul.entries li { display: flex; align-items: baseline; gap: 6px; padding: 7px 0; border-bottom: 1px dashed var(--paper-line); flex-wrap: nowrap; }
+  ul.entries li:last-child { border-bottom: none; }
+  .entry-date { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-faint); white-space: nowrap; flex-shrink: 0; min-width: 38px; }
+  .entry-label { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: baseline; gap: 2px; }
+  .entry-label .recur-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--brass); display: inline-block; margin-right: 5px; flex-shrink: 0; opacity: 0.9; }
+  .entry-label .recur-dot.freq-weekly { background: var(--teal); }
+  .entry-label .recur-dot.linked { background: var(--rust); }
+  .leader { flex: 1; border-bottom: 1.5px dotted var(--ink-soft); margin: 0 6px; transform: translateY(-4px); min-width: 10px; }
+  .entry-amount { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .entry-actions { display: flex; gap: 4px; margin-left: 4px; }
+  .entry-actions button { background: none; border: none; cursor: pointer; color: var(--ink-soft); font-size: 13px; padding: 2px 4px; opacity: 0.6; }
+  .entry-actions button:hover { opacity: 1; color: var(--ink); }
+  .empty-row { font-size: 13px; color: var(--ink-soft); font-style: italic; padding: 10px 0; }
+  .add-row { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .add-row input[type="text"] { flex: 1 1 100px; min-width: 90px; padding: 6px 8px; border: 1px solid var(--paper-line); border-radius: var(--radius); background: #fff; font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; }
+  .add-row input[type="number"] { width: 80px; padding: 6px 8px; border: 1px solid var(--paper-line); border-radius: var(--radius); background: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  .add-row input[type="date"] { padding: 5px 6px; border: 1px solid var(--paper-line); border-radius: var(--radius); background: #fff; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+  .add-row select { padding: 6px 7px; border: 1px solid var(--paper-line); border-radius: var(--radius); background: #fff; font-family: 'IBM Plex Sans', sans-serif; font-size: 12.5px; color: var(--ink); }
+  .add-row button.add-btn, .add-btn { background: var(--ink); color: var(--paper); border: none; border-radius: var(--radius); padding: 7px 12px; font-size: 13px; cursor: pointer; font-family: 'IBM Plex Sans', sans-serif; }
+  .add-row button.add-btn:hover, .add-btn:hover { background: var(--brass); }
+  .recur-note { font-size: 10.5px; color: var(--ink-soft); margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .recur-note .key { display: inline-flex; align-items: center; gap: 4px; }
+  .recur-note .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--brass); display: inline-block; }
+  .recur-note .dot.weekly { background: var(--teal); }
+  .recur-note .dot.linked { background: var(--rust); }
+
+  /* Sales: add panel */
+  .add-panel { background: var(--card); border: 1px solid var(--paper-line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 22px; }
+  .add-panel h2 { font-family: 'Fraunces', serif; font-size: 15px; font-weight: 600; margin: 0 0 12px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.8px; }
+  .add-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  @media (max-width: 800px) { .add-grid { grid-template-columns: 1fr 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--ink-soft); }
+  .field input, .field textarea { padding: 8px 9px; border: 1px solid var(--paper-line); border-radius: var(--radius); background: #fff; font-family: 'IBM Plex Sans', sans-serif; font-size: 13.5px; }
+  .field input[type="number"] { font-family: 'IBM Plex Mono', monospace; }
+
+  /* Search */
+  .search-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .search-row input { flex: 1; max-width: 320px; padding: 8px 10px; border: 1px solid var(--paper-line); border-radius: var(--radius); background: #fff; font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; }
+  .search-row .search-count { font-size: 11.5px; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace; }
+
+  /* Sales table */
+  .ledger-table-wrap { background: var(--card); border: 1px solid var(--paper-line); border-radius: var(--radius); overflow-x: auto; }
+  table.ledger-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 960px; }
+  table.ledger-table thead th { text-align: left; font-family: 'Fraunces', serif; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--ink-soft); padding: 12px 12px; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+  table.ledger-table td { padding: 10px 12px; border-bottom: 1px dashed var(--paper-line); vertical-align: middle; white-space: nowrap; }
+  table.ledger-table tbody tr:last-child td { border-bottom: none; }
+  table.ledger-table tbody tr:hover { background: rgba(169, 132, 60, 0.06); }
+  .order-num-btn { font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--brass); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 0; font-size: 13px; }
+  .order-num-btn:hover { color: var(--ink); }
+  .date-cell { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-faint); }
+  .serial-num { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+  .item-name { font-weight: 500; }
+  .num-cell { font-family: 'IBM Plex Mono', monospace; text-align: right; }
+  .breakeven-cell { font-family: 'IBM Plex Mono', monospace; text-align: right; font-weight: 600; color: var(--teal); }
+  .status-pill { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+  .status-pill.unsold { background: #EFE7D3; color: var(--brass); }
+  .status-pill.sold { background: var(--green); color: #fff; }
+  .profit-cell { font-family: 'IBM Plex Mono', monospace; text-align: right; font-weight: 600; }
+  .profit-cell.pos { color: var(--green); }
+  .profit-cell.neg { color: var(--rust); }
+  .profit-cell.empty { color: var(--ink-faint); font-weight: 400; }
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .row-actions button { background: none; border: 1px solid var(--paper-line); border-radius: var(--radius); padding: 4px 8px; font-size: 11px; cursor: pointer; color: var(--ink-soft); font-family: 'IBM Plex Sans', sans-serif; }
+  .row-actions button.sell-btn { border-color: var(--green); color: var(--green); }
+  .row-actions button.sell-btn:hover { background: var(--green); color: #fff; }
+  .row-actions button.del-btn:hover { background: var(--rust); color: #fff; border-color: var(--rust); }
+  .sale-input-row { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+  .sale-input-row input { width: 80px; padding: 4px 6px; border: 1px solid var(--paper-line); border-radius: var(--radius); font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  .sale-input-row button { background: var(--green); color: #fff; border: none; border-radius: var(--radius); padding: 4px 9px; font-size: 11px; cursor: pointer; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 13.5px; font-style: italic; }
+
+  /* Item detail page */
+  .detail-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+  @media (max-width: 760px) { .detail-grid { grid-template-columns: 1fr; } }
+  .detail-card { background: var(--card); border: 1px solid var(--paper-line); border-radius: var(--radius); padding: 18px; }
+  .detail-card h3 { font-family: 'Fraunces', serif; font-size: 14px; font-weight: 600; margin: 0 0 12px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.8px; }
+  .detail-field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .detail-field label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--ink-soft); }
+  .detail-field input, .detail-field textarea { padding: 8px 9px; border: 1px solid var(--paper-line); border-radius: var(--radius); background: #fff; font-family: 'IBM Plex Sans', sans-serif; font-size: 13.5px; width: 100%; }
+  .detail-field textarea { min-height: 70px; resize: vertical; }
+  .image-box { width: 100%; aspect-ratio: 4/3; border: 1px dashed var(--paper-line); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fff; margin-bottom: 10px; }
+  .image-box img { width: 100%; height: 100%; object-fit: cover; }
+  .image-box .placeholder { color: var(--ink-faint); font-size: 12.5px; font-style: italic; }
+  .image-actions { display: flex; gap: 8px; align-items: center; }
+  .image-actions button { background: none; border: 1px solid var(--paper-line); border-radius: var(--radius); padding: 5px 10px; font-size: 12px; cursor: pointer; color: var(--ink-soft); }
+  .image-actions button:hover { color: var(--rust); border-color: var(--rust); }
+  .breakdown-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  .breakdown-table td { padding: 5px 4px; }
+  .breakdown-table input[type="text"] { width: 100%; padding: 6px 8px; border: 1px solid var(--paper-line); border-radius: var(--radius); font-size: 13px; }
+  .breakdown-table input[type="number"] { width: 90px; padding: 6px 8px; border: 1px solid var(--paper-line); border-radius: var(--radius); font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  .breakdown-table button { background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 13px; }
+  .breakdown-table button:hover { color: var(--rust); }
+  .breakdown-total-row td { border-top: 1px solid var(--paper-line); font-family: 'IBM Plex Mono', monospace; font-weight: 600; padding-top: 8px; }
+  .add-row-btn { background: none; border: 1px dashed var(--paper-line); border-radius: var(--radius); padding: 6px 12px; font-size: 12px; cursor: pointer; color: var(--ink-soft); width: 100%; }
+  .add-row-btn:hover { color: var(--ink); border-color: var(--ink); }
+  .breakeven-display { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; color: var(--teal); margin: 10px 0; }
+  .sale-status-block { margin-top: 6px; padding-top: 14px; border-top: 1px dashed var(--paper-line); }
+  .linked-note { font-size: 11px; color: var(--ink-faint); margin-top: 4px; font-style: italic; }
+
+  /* Shared save bar / footer / toast */
+  .save-bar { margin-top: 22px; display: flex; align-items: center; gap: 12px; justify-content: center; }
+  .save-btn { background: var(--green); color: #fff; border: none; border-radius: var(--radius); padding: 9px 20px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'IBM Plex Sans', sans-serif; }
+  .save-btn:hover { background: var(--ink); }
+  .save-status { font-size: 11.5px; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace; }
+  footer { margin-top: 24px; text-align: center; font-size: 11px; color: var(--ink-soft); }
+  footer button { background: none; border: none; color: var(--ink-soft); text-decoration: underline; cursor: pointer; font-size: 11px; padding: 0; }
+  footer button:hover { color: var(--rust); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: var(--radius); font-size: 13px; opacity: 0; transition: opacity 0.25s ease; pointer-events: none; font-family: 'IBM Plex Sans', sans-serif; }
+  .toast.show { opacity: 1; }
+  .loading { text-align: center; padding: 60px 20px; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="loading" id="loading">Opening the ledger…</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  /* ---------- shared helpers ---------- */
+  const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const monthLabel = (d) => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const fmt = (n) => '£' + (Number(n) || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const daysInMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const isoDate = (y, m, day) => `${y}-${pad2(m + 1)}-${pad2(day)}`;
+  const parseIso = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+  const toIso = (d) => isoDate(d.getFullYear(), d.getMonth(), d.getDate());
+  const todayIso = () => toIso(new Date());
+  const shortDate = (iso) => {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    return `${d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]}`;
+  };
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : str;
+    return div.innerHTML;
+  }
+
+  const app = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  // window.storage only exists inside Claude's preview. Fall back to an in-memory
+  // store so the page still works if opened as a plain downloaded file.
+  const hasPersistentStorage = !!(window.storage && typeof window.storage.get === 'function' && typeof window.storage.set === 'function');
+  const memoryStore = {};
+  async function storageGet(key) {
+    if (hasPersistentStorage) { try { return await window.storage.get(key, false); } catch (e) { return null; } }
+    return Object.prototype.hasOwnProperty.call(memoryStore, key) ? { key, value: memoryStore[key] } : null;
+  }
+  async function storageSet(key, value) {
+    if (hasPersistentStorage) { try { return await window.storage.set(key, value, false); } catch (e) { return null; } }
+    memoryStore[key] = value;
+    return { key, value };
+  }
+  async function storageDelete(key) {
+    if (hasPersistentStorage) { try { await window.storage.delete(key, false); } catch (e) { /* non-critical */ } }
+    else { delete memoryStore[key]; }
+  }
+
+  /* ---------- app-level state ---------- */
+  let currentView = 'sales'; // 'budget' | 'sales' | 'itemDetail'
+  let selectedItemId = null;
+
+  function renderNav(active) {
+    return `
+      <div class="top-nav">
+        <button id="navBudgetBtn" class="${active === 'budget' ? 'active' : ''}">Budget</button>
+        <button id="navSalesBtn" class="${active === 'sales' ? 'active' : ''}">Sales</button>
+      </div>
+    `;
+  }
+  function wireNav() {
+    document.getElementById('navBudgetBtn').onclick = () => { currentView = 'budget'; rememberLastView(); renderApp(); };
+    document.getElementById('navSalesBtn').onclick = () => { currentView = 'sales'; selectedItemId = null; rememberLastView(); renderApp(); };
+  }
+  async function rememberLastView() {
+    await storageSet('lastActiveView', currentView === 'budget' ? 'budget' : 'sales');
+  }
+
+  async function renderApp() {
+    if (currentView === 'budget') renderBudget();
+    else if (currentView === 'itemDetail') await renderItemDetail();
+    else renderSalesList();
+  }
+
+  /* =========================================================
+     BUDGET VIEW
+     ========================================================= */
+  let current = new Date(); current.setDate(1);
+  let monthData = null;
+  let lastSavedAtBudget = null;
+
+  function adjustDateToMonth(iso, targetDate) {
+    if (!iso) return defaultDateFor(targetDate);
+    const day = Number(iso.split('-')[2]);
+    const maxDay = daysInMonth(targetDate);
+    return isoDate(targetDate.getFullYear(), targetDate.getMonth(), Math.min(day, maxDay));
+  }
+  function defaultDateFor(targetDate) {
+    const today = new Date();
+    if (today.getFullYear() === targetDate.getFullYear() && today.getMonth() === targetDate.getMonth()) {
+      return isoDate(today.getFullYear(), today.getMonth(), today.getDate());
+    }
+    return isoDate(targetDate.getFullYear(), targetDate.getMonth(), 1);
+  }
+  function weeklyOccurrencesWithinSameMonth(startIso) {
+    const start = parseIso(startIso);
+    const monthEnd = new Date(start.getFullYear(), start.getMonth(), daysInMonth(start));
+    const dates = []; let d = new Date(start);
+    while (d <= monthEnd) { dates.push(toIso(d)); d.setDate(d.getDate() + 7); }
+    return dates;
+  }
+  function weeklyOccurrencesForward(anchorIso, targetDate) {
+    const anchor = parseIso(anchorIso);
+    const monthStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1);
+    const monthEnd = new Date(targetDate.getFullYear(), targetDate.getMonth(), daysInMonth(targetDate));
+    const diffDays = Math.round((monthStart - anchor) / 86400000);
+    let k = Math.ceil(diffDays / 7); if (k < 1) k = 1;
+    const dates = []; let d = new Date(anchor); d.setDate(d.getDate() + 7 * k);
+    while (d <= monthEnd) { if (d >= monthStart) dates.push(toIso(d)); d.setDate(d.getDate() + 7); }
+    return dates;
+  }
+  function carryForward(list, targetDate) {
+    const result = [];
+    list.filter(e => e.frequency === 'monthly').forEach(e => {
+      result.push({ ...e, id: uid(), date: adjustDateToMonth(e.date, targetDate) });
+    });
+    const weekly = list.filter(e => e.frequency === 'weekly');
+    const bySeries = {};
+    weekly.forEach(e => { const key = e.seriesId || e.id; if (!bySeries[key] || e.date > bySeries[key].date) bySeries[key] = e; });
+    Object.values(bySeries).forEach(anchorEntry => {
+      const seriesId = anchorEntry.seriesId || anchorEntry.id;
+      weeklyOccurrencesForward(anchorEntry.date, targetDate).forEach(dateIso => {
+        result.push({ id: uid(), seriesId, label: anchorEntry.label, amount: anchorEntry.amount, date: dateIso, frequency: 'weekly' });
+      });
+    });
+    return result;
+  }
+  async function loadMonth(date) {
+    const key = 'month:' + monthKey(date);
+    const result = await storageGet(key);
+    if (result && result.value) {
+      const data = JSON.parse(result.value);
+      if (!data.goals) data.goals = { savings: 0 };
+      return data;
+    }
+    const seed = await findMostRecentMonth(date);
+    if (seed) {
+      const income = carryForward(seed.income, date);
+      const outgoings = carryForward(seed.outgoings, date);
+      const goals = seed.goals ? { ...seed.goals } : { savings: 0 };
+      return { income, outgoings, goals };
+    }
+    return { income: [], outgoings: [], goals: { savings: 0 } };
+  }
+  async function findMostRecentMonth(beforeDate) {
+    let d = new Date(beforeDate);
+    for (let i = 0; i < 24; i++) {
+      d.setMonth(d.getMonth() - 1);
+      const result = await storageGet('month:' + monthKey(d));
+      if (result && result.value) return JSON.parse(result.value);
+    }
+    return null;
+  }
+  async function saveMonthDataFor(monthKeyStr, data) {
+    return await storageSet('month:' + monthKeyStr, JSON.stringify(data));
+  }
+  async function saveMonth() {
+    const key = 'month:' + monthKey(current);
+    const result = await storageSet(key, JSON.stringify(monthData));
+    if (!result) { toast('Could not save — try again'); return false; }
+    lastSavedAtBudget = new Date();
+    return true;
+  }
+  async function rememberLastViewedMonth() {
+    await storageSet('lastViewedMonth', monthKey(current));
+  }
+
+  // Linked-entry helpers used by the Sales view to write into the Budget data
+  async function addLinkedEntry(dateIso, kind, label, amount, existingLink) {
+    const d = parseIso(dateIso);
+    const mKey = monthKey(d);
+    if (existingLink && existingLink.month !== mKey) {
+      await removeLinkedEntry(existingLink, kind);
+      existingLink = null;
+    }
+    const data = await loadMonth(d);
+    let entryId;
+    if (existingLink) {
+      const entry = data[kind].find(e => e.id === existingLink.entryId);
+      if (entry) { entry.amount = amount; entry.label = label; entryId = entry.id; }
+      else { entryId = uid(); data[kind].push({ id: entryId, seriesId: uid(), label, amount, date: dateIso, frequency: 'once', linked: true }); }
+    } else {
+      entryId = uid();
+      data[kind].push({ id: entryId, seriesId: uid(), label, amount, date: dateIso, frequency: 'once', linked: true });
+    }
+    await saveMonthDataFor(mKey, data);
+    if (currentView === 'budget' && monthKey(current) === mKey) monthData = data;
+    return { month: mKey, entryId };
+  }
+  async function removeLinkedEntry(link, kind) {
+    if (!link) return;
+    const result = await storageGet('month:' + link.month);
+    if (result && result.value) {
+      const data = JSON.parse(result.value);
+      data[kind] = data[kind].filter(e => e.id !== link.entryId);
+      await saveMonthDataFor(link.month, data);
+      if (currentView === 'budget' && monthKey(current) === link.month) monthData = data;
+    }
+  }
+
+  function total(list) { return list.reduce((sum, e) => sum + (Number(e.amount) || 0), 0); }
+  function getWeeks() {
+    const totalDays = daysInMonth(current);
+    const weeks = []; let dayStart = 1, idx = 1;
+    while (dayStart <= totalDays) { const dayEnd = Math.min(dayStart + 6, totalDays); weeks.push({ index: idx, start: dayStart, end: dayEnd }); dayStart = dayEnd + 1; idx++; }
+    return weeks;
+  }
+  function spentInRange(startDay, endDay) {
+    return monthData.outgoings.reduce((sum, e) => {
+      if (!e.date) return sum;
+      const day = Number(e.date.split('-')[2]);
+      return (day >= startDay && day <= endDay) ? sum + (Number(e.amount) || 0) : sum;
+    }, 0);
+  }
+
+  function renderBudget() {
+    const incomeTotal = total(monthData.income);
+    const outgoingsTotal = total(monthData.outgoings);
+    const balance = incomeTotal - outgoingsTotal;
+    const positive = balance >= 0;
+    const goals = monthData.goals || { savings: 0 };
+    const savingsGoal = Number(goals.savings) || 0;
+    const savingsPct = savingsGoal > 0 ? Math.min(100, Math.max(0, (balance / savingsGoal) * 100)) : 0;
+    const savingsOk = balance >= 0;
+    const weeks = getWeeks();
+    const flexible = incomeTotal - outgoingsTotal - savingsGoal;
+    const weeklyBudget = weeks.length > 0 ? Math.max(0, flexible) / weeks.length : 0;
+    const flexibilityRatio = incomeTotal > 0 ? flexible / incomeTotal : null;
+    const hasFullPicture = incomeTotal > 0 && (outgoingsTotal > 0 || savingsGoal > 0);
+    let flexWarning = null;
+    if (hasFullPicture) {
+      if (flexible <= 0) flexWarning = `Outgoings and your savings goal add up to ${fmt(outgoingsTotal + savingsGoal)} — that's more than your ${fmt(incomeTotal)} income, so there's no weekly budget left.`;
+      else if (flexibilityRatio < 0.10) flexWarning = `Only ${(flexibilityRatio * 100).toFixed(1)}% of your income is left over as flexibility once outgoings and your savings goal are covered — under the recommended 10% buffer.`;
+    }
+
+    app.innerHTML = `
+      ${renderNav('budget')}
+      <header>
+        <div>
+          <h1>Led<span>ger</span></h1>
+          <div class="subtitle">Monthly income &amp; outgoings</div>
+        </div>
+        <div class="month-nav">
+          <button id="prevBtn" aria-label="Previous month">‹</button>
+          <span class="month-label">${monthLabel(current)}</span>
+          <button id="nextBtn" aria-label="Next month">›</button>
+        </div>
+      </header>
+      <div class="stamp-strip">
+        <div class="totals">
+          <div class="figure"><span class="label">Income</span><span class="value in">${fmt(incomeTotal)}</span></div>
+          <div class="figure"><span class="label">Outgoings</span><span class="value out">${fmt(outgoingsTotal)}</span></div>
+        </div>
+        <div class="stamp ${positive ? '' : 'negative'}">${fmt(Math.abs(balance))} ${positive ? 'in the black' : 'in the red'}</div>
+      </div>
+      <div class="goals-row">
+        <div class="goal-card">
+          <h3>Savings goal</h3>
+          <div class="goal-input-row"><span class="pfx">£</span><input type="number" id="savingsGoalInput" value="${savingsGoal || ''}" placeholder="0.00" step="0.01"><span style="font-size:12px;color:var(--ink-soft);">per month</span></div>
+          <div class="progress-track"><div class="progress-fill ${savingsOk ? '' : 'negative'}" style="width:${savingsGoal > 0 ? savingsPct : 0}%;"></div></div>
+          <div class="goal-note">${savingsGoal > 0 ? (balance >= savingsGoal ? `Goal reached — set aside ${fmt(balance)} this month` : `${fmt(Math.max(0, balance))} of ${fmt(savingsGoal)} so far`) : 'Set a target to track progress'}</div>
+        </div>
+        <div class="goal-card">
+          <h3>Weekly budget <span style="font-weight:400; text-transform:none; letter-spacing:0; font-size:11px;">(auto)</span></h3>
+          <div class="auto-budget-figure">${fmt(weeklyBudget)}<span class="per-week"> / week</span></div>
+          <div class="goal-note" style="margin-top:2px;">${hasFullPicture ? `Income ${fmt(incomeTotal)} − outgoings ${fmt(outgoingsTotal)} − savings goal ${fmt(savingsGoal)}, split across ${weeks.length} week${weeks.length === 1 ? '' : 's'}` : 'Add income, outgoings, and a savings goal to calculate this'}</div>
+          <div class="week-list">
+            ${weeks.map(w => {
+              const spent = spentInRange(w.start, w.end);
+              const pct = weeklyBudget > 0 ? Math.min(100, (spent / weeklyBudget) * 100) : 0;
+              const over = weeklyBudget > 0 && spent > weeklyBudget;
+              return `<div class="week-row"><span class="week-label">${w.start}–${w.end} ${monthLabel(current).split(' ')[0].slice(0,3)}</span><span class="week-track"><span class="week-fill ${over ? 'negative' : ''}" style="width:${weeklyBudget > 0 ? pct : 0}%;"></span></span><span class="week-amt">${fmt(spent)}${weeklyBudget > 0 ? ' / ' + fmt(weeklyBudget) : ''}</span></div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+      ${flexWarning ? `<div class="flex-warning">⚠ ${flexWarning}</div>` : ''}
+      <div class="columns">
+        <section class="panel income">
+          <h2>Income <span class="panel-total">${fmt(incomeTotal)}</span></h2>
+          <ul class="entries" id="incomeList"></ul>
+          <div class="add-row">
+            <input type="text" id="incomeLabel" placeholder="e.g. Wage, Freelance">
+            <input type="number" id="incomeAmount" placeholder="0.00" step="0.01">
+            <input type="date" id="incomeDate" value="${defaultDateFor(current)}">
+            <select id="incomeFreq"><option value="once">One-off</option><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option></select>
+            <button class="add-btn" id="addIncomeBtn">Add</button>
+          </div>
+        </section>
+        <section class="panel outgoings">
+          <h2>Outgoings <span class="panel-total">${fmt(outgoingsTotal)}</span></h2>
+          <ul class="entries" id="outgoingsList"></ul>
+          <div class="add-row">
+            <input type="text" id="outLabel" placeholder="e.g. Rent, Groceries">
+            <input type="number" id="outAmount" placeholder="0.00" step="0.01">
+            <input type="date" id="outDate" value="${defaultDateFor(current)}">
+            <select id="outFreq"><option value="once">One-off</option><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option></select>
+            <button class="add-btn" id="addOutBtn">Add</button>
+          </div>
+        </section>
+      </div>
+      <div class="recur-note">
+        <span class="key"><span class="dot"></span>Monthly — carries forward on the same day each month</span>
+        <span class="key"><span class="dot weekly"></span>Weekly — repeats every 7 days from its date</span>
+        <span class="key"><span class="dot linked"></span>Linked automatically from the Sales ledger</span>
+      </div>
+      <div class="save-bar">
+        <button class="save-btn" id="saveBtn">Save</button>
+        <span class="save-status" id="saveStatus">${!hasPersistentStorage ? 'Session only — view inside Claude to save between visits' : (lastSavedAtBudget ? 'Last saved ' + lastSavedAtBudget.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : 'Not saved yet this session')}</span>
+      </div>
+      <footer><button id="resetBtn">Clear this month's entries</button></footer>
+    `;
+
+    renderBudgetList('incomeList', monthData.income, 'income');
+    renderBudgetList('outgoingsList', monthData.outgoings, 'outgoings');
+    wireNav();
+    document.getElementById('prevBtn').onclick = () => changeMonth(-1);
+    document.getElementById('nextBtn').onclick = () => changeMonth(1);
+    document.getElementById('addIncomeBtn').onclick = () => addBudgetEntry('income');
+    document.getElementById('addOutBtn').onclick = () => addBudgetEntry('outgoings');
+    document.getElementById('resetBtn').onclick = clearBudgetMonth;
+    document.getElementById('saveBtn').onclick = async () => { const ok = await saveMonth(); renderBudget(); if (ok) toast('Saved — your entries are stored'); };
+    document.getElementById('savingsGoalInput').addEventListener('change', (e) => { monthData.goals.savings = parseFloat(e.target.value) || 0; saveMonth(); renderBudget(); });
+    ['incomeLabel', 'incomeAmount'].forEach(id => document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') addBudgetEntry('income'); }));
+    ['outLabel', 'outAmount'].forEach(id => document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') addBudgetEntry('outgoings'); }));
+  }
+
+  function renderBudgetList(elId, list, kind) {
+    const el = document.getElementById(elId);
+    const sorted = [...list].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    if (!sorted.length) { el.innerHTML = `<li class="empty-row" style="border:none;">Nothing added yet.</li>`; return; }
+    el.innerHTML = sorted.map(e => `
+      <li data-id="${e.id}">
+        <span class="entry-date">${shortDate(e.date)}</span>
+        <span class="entry-label">${e.linked ? '<span class="recur-dot linked" title="Linked from the Sales ledger"></span>' : (e.frequency && e.frequency !== 'once' ? `<span class="recur-dot ${e.frequency === 'weekly' ? 'freq-weekly' : ''}" title="${e.frequency === 'weekly' ? 'Repeats weekly' : 'Repeats monthly'}"></span>` : '')}${escapeHtml(e.label)}</span>
+        <span class="leader"></span>
+        <span class="entry-amount">${fmt(e.amount)}</span>
+        <span class="entry-actions"><button data-action="delete" data-kind="${kind}" data-id="${e.id}" title="Remove">✕</button></span>
+      </li>
+    `).join('');
+    el.querySelectorAll('button[data-action="delete"]').forEach(btn => { btn.onclick = () => removeBudgetEntry(btn.dataset.kind, btn.dataset.id); });
+  }
+
+  function addBudgetEntry(kind) {
+    const labelInput = document.getElementById(kind === 'income' ? 'incomeLabel' : 'outLabel');
+    const amountInput = document.getElementById(kind === 'income' ? 'incomeAmount' : 'outAmount');
+    const dateInput = document.getElementById(kind === 'income' ? 'incomeDate' : 'outDate');
+    const freqInput = document.getElementById(kind === 'income' ? 'incomeFreq' : 'outFreq');
+    const label = labelInput.value.trim();
+    const amount = parseFloat(amountInput.value);
+    const date = dateInput.value || defaultDateFor(current);
+    const frequency = freqInput.value;
+    if (!label) { labelInput.focus(); return; }
+    if (isNaN(amount) || amount <= 0) { amountInput.focus(); return; }
+    if (frequency === 'weekly') {
+      const seriesId = uid();
+      weeklyOccurrencesWithinSameMonth(date).forEach(dateIso => monthData[kind].push({ id: uid(), seriesId, label, amount, date: dateIso, frequency: 'weekly' }));
+    } else {
+      monthData[kind].push({ id: uid(), seriesId: uid(), label, amount, date, frequency });
+    }
+    saveMonth(); renderBudget();
+  }
+  function removeBudgetEntry(kind, id) {
+    monthData[kind] = monthData[kind].filter(e => e.id !== id);
+    saveMonth(); renderBudget();
+  }
+  async function clearBudgetMonth() {
+    if (!confirm(`Clear all income and outgoings for ${monthLabel(current)}? This can't be undone.`)) return;
+    monthData = { income: [], outgoings: [], goals: monthData.goals };
+    await saveMonth(); renderBudget(); toast('Month cleared');
+  }
+  async function changeMonth(delta) {
+    current.setMonth(current.getMonth() + delta);
+    app.innerHTML = `<div class="loading">Turning the page…</div>`;
+    rememberLastViewedMonth();
+    monthData = await loadMonth(current);
+    renderBudget();
+  }
+
+  /* =========================================================
+     SALES VIEW
+     ========================================================= */
+  let salesLedger = null; // { nextOrderSeq, items: [] }
+  let lastSavedAtSales = null;
+  let sellingId = null;
+  let searchQuery = '';
+
+  async function loadSalesLedger() {
+    const result = await storageGet('salesLedger');
+    if (result && result.value) { try { return JSON.parse(result.value); } catch (e) {} }
+    return { nextOrderSeq: 1, items: [] };
+  }
+  async function saveSalesLedger() {
+    const result = await storageSet('salesLedger', JSON.stringify(salesLedger));
+    if (!result) { toast('Could not save — try again'); return false; }
+    lastSavedAtSales = new Date();
+    return true;
+  }
+  function orderNumberFor(seq) { return 'ORD-' + String(seq).padStart(4, '0'); }
+  function sumBreakdown(rows) { return (rows || []).reduce((s, r) => s + (Number(r.amount) || 0), 0); }
+  function breakeven(item) { return (Number(item.purchasePrice) || 0) + sumBreakdown(item.costBreakdown); }
+  function profit(item) { if (item.status !== 'sold' || item.salePrice == null) return null; return Number(item.salePrice) - breakeven(item); }
+
+  async function updateLinkedPurchase(item) {
+    const total = breakeven(item);
+    const link = await addLinkedEntry(item.dateAdded, 'outgoings', `Stock purchase: ${item.label} (${item.orderNumber})`, total, item.linkedPurchase);
+    item.linkedPurchase = link;
+    await saveSalesLedger();
+  }
+  async function updateLinkedSale(item) {
+    const link = await addLinkedEntry(item.dateSold, 'income', `Sale: ${item.label} (${item.orderNumber})`, Number(item.salePrice) || 0, item.linkedSale);
+    item.linkedSale = link;
+    await saveSalesLedger();
+  }
+
+  function getFilteredSortedItems() {
+    let items = salesLedger.items.slice();
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      items = items.filter(i => (i.orderNumber || '').toLowerCase().includes(q) || (i.serial || '').toLowerCase().includes(q));
+    }
+    items.sort((a, b) => (a.dateAdded || '').localeCompare(b.dateAdded || '') || a.orderSeq - b.orderSeq);
+    return items;
+  }
+
+  function renderSalesList() {
+    const items = salesLedger.items;
+    const unsold = items.filter(i => i.status !== 'sold');
+    const sold = items.filter(i => i.status === 'sold');
+    const totalInvested = items.reduce((sum, i) => sum + breakeven(i), 0);
+    const totalBreakeven = totalInvested;
+    const soldProfits = sold.map(profit).filter(p => p !== null);
+    const totalProfit = soldProfits.reduce((sum, p) => sum + p, 0);
+    const hasSold = sold.length > 0;
+    const profitPositive = totalProfit >= 0;
+
+    app.innerHTML = `
+      ${renderNav('sales')}
+      <header>
+        <div><h1>Led<span>ger</span></h1><div class="subtitle">Sales &amp; stock book</div></div>
+      </header>
+      <div class="stamp-strip">
+        <div class="totals">
+          <div class="figure"><span class="label">Items tracked</span><span class="value neutral">${items.length}</span></div>
+          <div class="figure"><span class="label">In stock</span><span class="value neutral">${unsold.length}</span></div>
+          <div class="figure"><span class="label">Total invested</span><span class="value out">${fmt(totalInvested)}</span></div>
+          <div class="figure"><span class="label">Break-even total</span><span class="value neutral">${fmt(totalBreakeven)}</span></div>
+        </div>
+        ${hasSold ? `<div class="stamp ${profitPositive ? '' : 'negative'}">${fmt(Math.abs(totalProfit))} ${profitPositive ? 'profit' : 'loss'}</div>` : `<div class="stamp neutral">No sales yet</div>`}
+      </div>
+      <div class="add-panel">
+        <h2>Add an item</h2>
+        <div class="add-grid">
+          <div class="field"><label for="itemName">Item</label><input type="text" id="itemName" placeholder="e.g. iPhone 12, 64GB"></div>
+          <div class="field"><label for="itemSerial">Serial number</label><input type="text" id="itemSerial" placeholder="e.g. F2LX..."></div>
+          <div class="field"><label for="itemPurchase">Purchase price</label><input type="number" id="itemPurchase" placeholder="0.00" step="0.01"></div>
+          <div class="field"><label for="itemSpent">Money spent (repairs, fees...)</label><input type="number" id="itemSpent" placeholder="0.00" step="0.01"></div>
+          <button class="add-btn" id="addItemBtn">Add to ledger</button>
+        </div>
+      </div>
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="Search by order # or serial number" value="${escapeHtml(searchQuery)}">
+        <span class="search-count" id="searchCount"></span>
+      </div>
+      <div class="ledger-table-wrap">
+        ${items.length === 0 ? `<div class="empty-state">Nothing in the ledger yet — add your first item above.</div>` : `
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Order #</th><th>Date</th><th>Serial</th><th>Item</th>
+                <th style="text-align:right;">Purchase</th><th style="text-align:right;">Spent</th>
+                <th style="text-align:right;">Break-even</th><th>Status</th>
+                <th style="text-align:right;">Sale price</th><th style="text-align:right;">Profit / Loss</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        `}
+      </div>
+      <div class="save-bar">
+        <button class="save-btn" id="saveBtn">Save</button>
+        <span class="save-status" id="saveStatus">${!hasPersistentStorage ? 'Session only — view inside Claude to save between visits' : (lastSavedAtSales ? 'Last saved ' + lastSavedAtSales.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : 'Not saved yet this session')}</span>
+      </div>
+      <footer><button id="clearBtn">Clear the entire ledger</button></footer>
+    `;
+
+    wireNav();
+    if (items.length > 0) renderSalesRows();
+    updateSearchCount();
+
+    document.getElementById('addItemBtn').onclick = addItem;
+    document.getElementById('clearBtn').onclick = clearLedger;
+    document.getElementById('saveBtn').onclick = async () => { const ok = await saveSalesLedger(); renderSalesList(); if (ok) toast('Saved — your entries are stored'); };
+    document.getElementById('searchInput').addEventListener('input', (e) => { searchQuery = e.target.value; renderSalesRows(); updateSearchCount(); });
+    ['itemName', 'itemSerial', 'itemPurchase', 'itemSpent'].forEach(id => document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') addItem(); }));
+  }
+
+  function updateSearchCount() {
+    const el = document.getElementById('searchCount');
+    if (!el) return;
+    if (!searchQuery.trim()) { el.textContent = ''; return; }
+    const n = getFilteredSortedItems().length;
+    el.textContent = `${n} match${n === 1 ? '' : 'es'}`;
+  }
+
+  function renderSalesRows() {
+    const body = document.getElementById('ledgerBody');
+    if (!body) return;
+    const sorted = getFilteredSortedItems();
+    if (sorted.length === 0) {
+      body.innerHTML = `<tr><td colspan="11" class="empty-state">No items match that search.</td></tr>`;
+      return;
+    }
+    body.innerHTML = sorted.map(item => {
+      const be = breakeven(item);
+      const spent = sumBreakdown(item.costBreakdown);
+      const p = profit(item);
+      const profitCell = p === null ? `<span class="profit-cell empty">—</span>` : `<span class="profit-cell ${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : '−'}${fmt(Math.abs(p))}</span>`;
+      const saleCell = sellingId === item.id
+        ? `<div class="sale-input-row"><input type="number" step="0.01" id="saleInput-${item.id}" placeholder="0.00"><button data-action="confirm-sale" data-id="${item.id}">✓</button></div>`
+        : (item.status === 'sold' ? `<span class="num-cell" style="display:inline-block;">${fmt(item.salePrice)}</span>` : `<span class="num-cell" style="color:var(--ink-faint); display:inline-block;">—</span>`);
+      return `
+        <tr data-id="${item.id}">
+          <td><button class="order-num-btn" data-action="open" data-id="${item.id}">${item.orderNumber}</button></td>
+          <td class="date-cell">${shortDate(item.dateAdded)}</td>
+          <td class="serial-num">${escapeHtml(item.serial || '—')}</td>
+          <td class="item-name">${escapeHtml(item.label)}</td>
+          <td class="num-cell">${fmt(item.purchasePrice)}</td>
+          <td class="num-cell">${fmt(spent)}</td>
+          <td class="breakeven-cell">${fmt(be)}</td>
+          <td><span class="status-pill ${item.status}">${item.status === 'sold' ? 'Sold' : 'Unsold'}</span></td>
+          <td style="text-align:right;">${saleCell}</td>
+          <td>${profitCell}</td>
+          <td>
+            <div class="row-actions">
+              ${item.status !== 'sold' && sellingId !== item.id ? `<button class="sell-btn" data-action="start-sale" data-id="${item.id}">Mark sold</button>` : ''}
+              <button class="del-btn" data-action="delete" data-id="${item.id}">✕</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    attachRowHandlers();
+  }
+
+  function attachRowHandlers() {
+    const body = document.getElementById('ledgerBody');
+    body.querySelectorAll('button[data-action="open"]').forEach(btn => { btn.onclick = () => { selectedItemId = btn.dataset.id; currentView = 'itemDetail'; renderApp(); }; });
+    body.querySelectorAll('button[data-action="start-sale"]').forEach(btn => { btn.onclick = () => { sellingId = btn.dataset.id; renderSalesRows(); focusSaleInput(btn.dataset.id); }; });
+    body.querySelectorAll('button[data-action="confirm-sale"]').forEach(btn => { btn.onclick = () => confirmSale(btn.dataset.id); });
+    body.querySelectorAll('button[data-action="delete"]').forEach(btn => { btn.onclick = () => deleteItem(btn.dataset.id); });
+    const input = body.querySelector(`#saleInput-${sellingId}`);
+    if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmSale(sellingId); if (e.key === 'Escape') { sellingId = null; renderSalesRows(); } });
+  }
+  function focusSaleInput(id) { const input = document.getElementById('saleInput-' + id); if (input) input.focus(); }
+
+  async function addItem() {
+    const label = document.getElementById('itemName').value.trim();
+    const serial = document.getElementById('itemSerial').value.trim();
+    const purchasePrice = parseFloat(document.getElementById('itemPurchase').value);
+    const initialSpent = parseFloat(document.getElementById('itemSpent').value) || 0;
+    if (!label) { document.getElementById('itemName').focus(); return; }
+    if (isNaN(purchasePrice) || purchasePrice < 0) { document.getElementById('itemPurchase').focus(); return; }
+
+    const orderSeq = salesLedger.nextOrderSeq;
+    const item = {
+      id: uid(), orderSeq, orderNumber: orderNumberFor(orderSeq),
+      serial, label, purchasePrice,
+      costBreakdown: initialSpent > 0 ? [{ id: uid(), label: 'Initial cost', amount: initialSpent }] : [],
+      source: '', description: '',
+      status: 'unsold', salePrice: null,
+      dateAdded: todayIso(), dateSold: null,
+      linkedPurchase: null, linkedSale: null
+    };
+    salesLedger.items.push(item);
+    salesLedger.nextOrderSeq++;
+    await saveSalesLedger();
+    await updateLinkedPurchase(item);
+    renderSalesList();
+    toast(`Added ${item.orderNumber} and logged ${fmt(breakeven(item))} to the budget`);
+  }
+
+  async function confirmSale(id) {
+    const input = document.getElementById('saleInput-' + id);
+    const price = parseFloat(input.value);
+    if (isNaN(price) || price < 0) { input.focus(); return; }
+    const item = salesLedger.items.find(i => i.id === id);
+    if (item) {
+      item.status = 'sold';
+      item.salePrice = price;
+      item.dateSold = todayIso();
+      await updateLinkedSale(item);
+    }
+    sellingId = null;
+    await saveSalesLedger();
+    renderSalesList();
+    toast(`Marked sold and logged ${fmt(price)} as income`);
+  }
+
+  async function deleteItem(id) {
+    const item = salesLedger.items.find(i => i.id === id);
+    if (!item) return;
+    if (!confirm(`Remove ${item.orderNumber} (${item.label}) from the ledger? This also removes its linked budget entries.`)) return;
+    if (item.linkedPurchase) await removeLinkedEntry(item.linkedPurchase, 'outgoings');
+    if (item.linkedSale) await removeLinkedEntry(item.linkedSale, 'income');
+    await storageDelete('item-image:' + id);
+    salesLedger.items = salesLedger.items.filter(i => i.id !== id);
+    await saveSalesLedger();
+    if (currentView === 'itemDetail' && selectedItemId === id) { currentView = 'sales'; selectedItemId = null; }
+    renderApp();
+    toast('Item removed');
+  }
+
+  async function clearLedger() {
+    if (!confirm('Clear the entire sales ledger? This removes every item and cannot be undone. Linked budget entries will also be removed.')) return;
+    for (const item of salesLedger.items) {
+      if (item.linkedPurchase) await removeLinkedEntry(item.linkedPurchase, 'outgoings');
+      if (item.linkedSale) await removeLinkedEntry(item.linkedSale, 'income');
+      await storageDelete('item-image:' + item.id);
+    }
+    salesLedger = { nextOrderSeq: 1, items: [] };
+    await saveSalesLedger();
+    renderSalesList();
+    toast('Ledger cleared');
+  }
+
+  /* ---------- item detail page ---------- */
+  async function renderItemDetail() {
+    const item = salesLedger.items.find(i => i.id === selectedItemId);
+    if (!item) { currentView = 'sales'; renderApp(); return; }
+
+    let imageDataUrl = null;
+    const imgResult = await storageGet('item-image:' + item.id);
+    if (imgResult && imgResult.value) imageDataUrl = imgResult.value;
+
+    const be = breakeven(item);
+    const spent = sumBreakdown(item.costBreakdown);
+    const p = profit(item);
+
+    app.innerHTML = `
+      ${renderNav('sales')}
+      <button class="back-link" id="backBtn">← Back to ledger</button>
+      <header>
+        <div>
+          <h1>${item.orderNumber} <span style="font-family:'IBM Plex Sans',sans-serif; font-style:normal; font-weight:400; font-size:18px; color:var(--ink-soft);">${escapeHtml(item.label)}</span></h1>
+          <div class="subtitle">${item.status === 'sold' ? 'Sold' : 'In stock'} · Added ${shortDate(item.dateAdded)}</div>
+        </div>
+        <span class="status-pill ${item.status}">${item.status === 'sold' ? 'Sold' : 'Unsold'}</span>
+      </header>
+
+      <div class="detail-grid">
+        <div>
+          <div class="detail-card">
+            <h3>Image</h3>
+            <div class="image-box" id="imageBox">
+              ${imageDataUrl ? `<img src="${imageDataUrl}" alt="${escapeHtml(item.label)}">` : `<span class="placeholder">No image attached</span>`}
+            </div>
+            <div class="image-actions">
+              <input type="file" accept="image/*" id="imageUpload" style="display:none;">
+              <button id="uploadImageBtn">${imageDataUrl ? 'Replace image' : 'Add image'}</button>
+              ${imageDataUrl ? `<button id="removeImageBtn">Remove</button>` : ''}
+            </div>
+          </div>
+
+          <div class="detail-card" style="margin-top:16px;">
+            <h3>Item details</h3>
+            <div class="detail-field"><label for="detailName">Item name</label><input type="text" id="detailName" value="${escapeHtml(item.label)}"></div>
+            <div class="detail-field"><label for="detailSerial">Serial number</label><input type="text" id="detailSerial" value="${escapeHtml(item.serial || '')}"></div>
+            <div class="detail-field"><label for="detailSource">Source</label><input type="text" id="detailSource" placeholder="e.g. eBay, local supplier" value="${escapeHtml(item.source || '')}"></div>
+            <div class="detail-field"><label for="detailDescription">Description</label><textarea id="detailDescription" placeholder="Condition, notes, specs...">${escapeHtml(item.description || '')}</textarea></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="detail-card">
+            <h3>Cost breakdown</h3>
+            <div class="detail-field"><label for="detailPurchase">Purchase price</label><input type="number" step="0.01" id="detailPurchase" value="${item.purchasePrice}"></div>
+            <table class="breakdown-table" id="breakdownTable">
+              ${item.costBreakdown.map(row => `
+                <tr data-row-id="${row.id}">
+                  <td><input type="text" class="bd-label" value="${escapeHtml(row.label)}" placeholder="e.g. Shipping, repair, fees"></td>
+                  <td><input type="number" class="bd-amount" step="0.01" value="${row.amount}"></td>
+                  <td><button data-action="remove-row" data-row-id="${row.id}">✕</button></td>
+                </tr>
+              `).join('')}
+              <tr class="breakdown-total-row">
+                <td>Total spent</td><td colspan="2" style="text-align:left;">${fmt(spent)}</td>
+              </tr>
+            </table>
+            <button class="add-row-btn" id="addBreakdownRowBtn">+ Add cost line</button>
+            <div class="breakeven-display">${fmt(be)} <span style="font-size:12px; font-weight:400; color:var(--ink-soft); font-family:'IBM Plex Sans',sans-serif;">break-even</span></div>
+            <div class="linked-note">${item.linkedPurchase ? `Linked to the Budget ledger as an outgoing in ${item.linkedPurchase.month}.` : ''}</div>
+          </div>
+
+          <div class="detail-card sale-status-block" style="margin-top:16px;">
+            <h3>Sale</h3>
+            ${item.status === 'sold' ? `
+              <div class="detail-field"><label for="detailSalePrice">Sale price</label><input type="number" step="0.01" id="detailSalePrice" value="${item.salePrice}"></div>
+              <div class="goal-note">Sold ${shortDate(item.dateSold)}</div>
+              ${p !== null ? `<div class="auto-budget-figure" style="color:${p >= 0 ? 'var(--green)' : 'var(--rust)'}; margin-top:8px;">${p >= 0 ? '+' : '−'}${fmt(Math.abs(p))} <span class="per-week">${p >= 0 ? 'profit' : 'loss'}</span></div>` : ''}
+              <div class="linked-note">${item.linkedSale ? `Linked to the Budget ledger as income in ${item.linkedSale.month}.` : ''}</div>
+            ` : `
+              <div class="sale-input-row" style="justify-content:flex-start;">
+                <input type="number" step="0.01" id="detailSaleInput" placeholder="Sale price">
+                <button data-action="confirm-sale-detail">Mark sold</button>
+              </div>
+            `}
+          </div>
+        </div>
+      </div>
+
+      <footer><button id="deleteItemBtn">Delete this item</button></footer>
+    `;
+
+    wireNav();
+    document.getElementById('backBtn').onclick = () => { currentView = 'sales'; renderApp(); };
+    document.getElementById('deleteItemBtn').onclick = () => deleteItem(item.id);
+
+    document.getElementById('uploadImageBtn').onclick = () => document.getElementById('imageUpload').click();
+    document.getElementById('imageUpload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await storageSet('item-image:' + item.id, reader.result);
+        toast('Image saved');
+        renderApp();
+      };
+      reader.readAsDataURL(file);
+    });
+    const removeBtn = document.getElementById('removeImageBtn');
+    if (removeBtn) removeBtn.onclick = async () => { await storageDelete('item-image:' + item.id); toast('Image removed'); renderApp(); };
+
+    document.getElementById('detailName').addEventListener('change', async (e) => { item.label = e.target.value.trim() || item.label; await updateLinkedPurchase(item); if (item.status === 'sold') await updateLinkedSale(item); renderApp(); });
+    document.getElementById('detailSerial').addEventListener('change', async (e) => { item.serial = e.target.value.trim(); await saveSalesLedger(); });
+    document.getElementById('detailSource').addEventListener('change', async (e) => { item.source = e.target.value.trim(); await saveSalesLedger(); });
+    document.getElementById('detailDescription').addEventListener('change', async (e) => { item.description = e.target.value; await saveSalesLedger(); });
+    document.getElementById('detailPurchase').addEventListener('change', async (e) => { item.purchasePrice = parseFloat(e.target.value) || 0; await updateLinkedPurchase(item); renderApp(); });
+
+    document.querySelectorAll('.bd-label').forEach(inp => {
+      inp.addEventListener('change', async (e) => {
+        const rowId = e.target.closest('tr').dataset.rowId;
+        const row = item.costBreakdown.find(r => r.id === rowId);
+        if (row) { row.label = e.target.value.trim(); await updateLinkedPurchase(item); renderApp(); }
+      });
+    });
+    document.querySelectorAll('.bd-amount').forEach(inp => {
+      inp.addEventListener('change', async (e) => {
+        const rowId = e.target.closest('tr').dataset.rowId;
+        const row = item.costBreakdown.find(r => r.id === rowId);
+        if (row) { row.amount = parseFloat(e.target.value) || 0; await updateLinkedPurchase(item); renderApp(); }
+      });
+    });
+    document.querySelectorAll('button[data-action="remove-row"]').forEach(btn => {
+      btn.onclick = async () => { item.costBreakdown = item.costBreakdown.filter(r => r.id !== btn.dataset.rowId); await updateLinkedPurchase(item); renderApp(); };
+    });
+    document.getElementById('addBreakdownRowBtn').onclick = async () => {
+      item.costBreakdown.push({ id: uid(), label: '', amount: 0 });
+      await saveSalesLedger();
+      renderApp();
+    };
+
+    const saleInput = document.getElementById('detailSalePrice');
+    if (saleInput) saleInput.addEventListener('change', async (e) => { item.salePrice = parseFloat(e.target.value) || 0; await updateLinkedSale(item); renderApp(); });
+    const confirmSaleBtn = document.querySelector('button[data-action="confirm-sale-detail"]');
+    if (confirmSaleBtn) confirmSaleBtn.onclick = async () => {
+      const input = document.getElementById('detailSaleInput');
+      const price = parseFloat(input.value);
+      if (isNaN(price) || price < 0) { input.focus(); return; }
+      item.status = 'sold'; item.salePrice = price; item.dateSold = todayIso();
+      await updateLinkedSale(item);
+      await saveSalesLedger();
+      renderApp();
+      toast(`Marked sold and logged ${fmt(price)} as income`);
+    };
+  }
+
+  /* =========================================================
+     BOOT
+     ========================================================= */
+  async function init() {
+    const viewResult = await storageGet('lastActiveView');
+    if (viewResult && viewResult.value === 'budget') currentView = 'budget';
+
+    const monthResult = await storageGet('lastViewedMonth');
+    if (monthResult && monthResult.value) {
+      const [y, m] = monthResult.value.split('-').map(Number);
+      if (y && m) current = new Date(y, m - 1, 1);
+    }
+
+    monthData = await loadMonth(current);
+    salesLedger = await loadSalesLedger();
+    await renderApp();
+    if (!hasPersistentStorage) toast('Viewing outside Claude — entries won\'t be saved after this session');
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

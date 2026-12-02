@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sales Ledger — Resale Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF0E6;
+    --paper-line: #D6DBC6;
+    --card: #F8F9F3;
+    --ink: #202D24;
+    --ink-soft: #5A6B5C;
+    --ink-faint: #8B9A8C;
+    --brass: #A9843C;
+    --teal: #3E7C88;
+    --green: #33604A;
+    --rust: #A0432B;
+    --gold: #C49835;
+    --radius: 3px;
+    --shadow: 0 1px 0 rgba(32, 45, 36, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 28px 20px 72px;
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    background:
+      repeating-linear-gradient(transparent, transparent 34px, var(--paper-line) 35px),
+      linear-gradient(180deg, #f3f4ea 0%, var(--paper) 28%, #ecefe3 100%);
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  .brand .subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .header-pill {
+    border: 1px solid var(--paper-line);
+    background: #fff;
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    color: var(--ink-soft);
+    box-shadow: var(--shadow);
+  }
+
+  .stamp-strip {
+    display: grid;
+    grid-template-columns: 1.1fr auto;
+    gap: 16px;
+    align-items: start;
+    padding: 16px 6px 20px;
+  }
+
+  .ledger-controls {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 12px;
+    margin: 0 6px 18px;
+    align-items: end;
+  }
+
+  @media (max-width: 760px) {
+    .ledger-controls { grid-template-columns: 1fr; }
+  }
+
+  .control-group {
+    background: rgba(248, 249, 243, 0.96);
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 10px 12px;
+  }
+
+  .control-group input,
+  .control-group select {
+    margin-top: 2px;
+  }
+
+  .control-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 880px) {
+    .stamp-strip { grid-template-columns: 1fr; }
+  }
+
+  .totals {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (max-width: 760px) {
+    .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .figure {
+    background: rgba(248, 249, 243, 0.96);
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .figure .label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+
+  .figure .value {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .figure .value.green { color: var(--green); }
+  .figure .value.teal { color: var(--teal); }
+  .figure .value.gold { color: var(--gold); }
+  .figure .value.rust { color: var(--rust); }
+
+  .stamp {
+    justify-self: end;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 18px;
+    border: 3px double var(--green);
+    color: var(--green);
+    border-radius: 6px;
+    transform: rotate(-3deg);
+    background: rgba(255, 255, 255, 0.4);
+    white-space: nowrap;
+  }
+
+  .stamp.negative { border-color: var(--rust); color: var(--rust); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: rgba(248, 249, 243, 0.96);
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 18px 14px;
+  }
+
+  .panel h2 {
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .panel h2 .hint {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  .formula {
+    margin-bottom: 14px;
+    padding: 12px;
+    border: 1px dashed var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+
+  .formula strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+  }
+
+  .form-grid .full { grid-column: 1 / -1; }
+
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  input, select, textarea, button {
+    font: inherit;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    padding: 8px 10px;
+    color: var(--ink);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.02);
+  }
+
+  input[readonly] {
+    background: #f5f6ef;
+    color: var(--ink-soft);
+  }
+
+  textarea {
+    min-height: 82px;
+    resize: vertical;
+  }
+
+  .preview-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .mini-metric {
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    padding: 10px 12px;
+  }
+
+  .mini-metric .mini-label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-bottom: 4px;
+  }
+
+  .mini-metric .mini-value {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .actions button {
+    border: 0;
+    border-radius: var(--radius);
+    padding: 9px 14px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+
+  .actions button:hover { transform: translateY(-1px); filter: brightness(1.02); }
+
+  .primary { background: var(--green); color: #fff; }
+  .secondary { background: var(--teal); color: #fff; }
+  .muted { background: #d7dfc5; color: var(--ink); }
+  .danger { background: var(--rust); color: #fff; }
+
+  .table-panel {
+    margin-top: 20px;
+    padding-top: 10px;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .chip {
+    border: 1px solid var(--paper-line);
+    background: #fff;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .chip.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+
+  .ledger-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ledger-item {
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    padding: 12px 12px 10px;
+    box-shadow: var(--shadow);
+  }
+
+  .ledger-top {
+    display: grid;
+    grid-template-columns: minmax(120px, 160px) 1fr auto;
+    gap: 12px;
+    align-items: start;
+  }
+
+  @media (max-width: 820px) {
+    .ledger-top { grid-template-columns: 1fr; }
+  }
+
+  .order {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green);
+    letter-spacing: 1px;
+  }
+
+  .item-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 2px;
+  }
+
+  .item-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+
+  .ledger-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 760px) {
+    .ledger-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .metric {
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: rgba(238, 240, 230, 0.55);
+    padding: 8px 10px;
+  }
+
+  .metric .k {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ink-soft);
+    margin-bottom: 3px;
+  }
+
+  .metric .v {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 70px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: 1px solid var(--paper-line);
+    background: #f7f8f0;
+    color: var(--ink-soft);
+  }
+
+  .status.open { color: var(--gold); border-color: #dccb9a; background: #fbf8ef; }
+  .status.sold { color: var(--green); border-color: #bfd0c0; background: #eff7ef; }
+
+  .row-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .row-actions button {
+    border: 1px solid var(--paper-line);
+    background: #fff;
+    color: var(--ink-soft);
+    border-radius: var(--radius);
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .row-actions button:hover { color: var(--ink); border-color: var(--ink-soft); }
+
+  .note {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  .empty {
+    border: 1px dashed var(--paper-line);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.6);
+    padding: 18px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 18px;
+    align-items: center;
+  }
+
+  .footer-actions .plain {
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-decoration: underline;
+  }
+
+  .file-input {
+    display: none;
+  }
+
+  .small-copy {
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>Sales Ledger</h1>
+        <div class="subtitle">buy, restore, resell, record the margin</div>
+      </div>
+      <div class="header-meta">
+        <div class="header-pill" id="ledgerDate">Live inventory</div>
+        <div class="header-pill" id="ledgerCountPill">0 items</div>
+      </div>
+    </header>
+
+    <section class="stamp-strip">
+      <div class="totals">
+        <div class="figure">
+          <span class="label">Inventory cost</span>
+          <span class="value gold" id="inventoryCost">£0.00</span>
+        </div>
+        <div class="figure">
+          <span class="label">Money spent</span>
+          <span class="value rust" id="moneySpentTotal">£0.00</span>
+        </div>
+        <div class="figure">
+          <span class="label">Break-even needed</span>
+          <span class="value teal" id="breakEvenTotal">£0.00</span>
+        </div>
+        <div class="figure">
+          <span class="label">Realised profit</span>
+          <span class="value green" id="realisedProfit">£0.00</span>
+        </div>
+      </div>
+      <div class="stamp" id="profitStamp">Awaiting sales</div>
+    </section>
+
+    <section class="ledger-controls" aria-label="Quarter and search controls">
+      <div class="control-group">
+        <label for="quarterSelect">Quarter</label>
+        <select id="quarterSelect"></select>
+        <div class="control-note">Select a past quarter to review its returns and items. The search field always scans every quarter.</div>
+      </div>
+      <div class="control-group">
+        <label for="searchQuery">Search all orders</label>
+        <input id="searchQuery" type="search" placeholder="Order number, serial, item name, notes, or quarter">
+        <div class="control-note">Use this to find an order without remembering which quarter it was sold in.</div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel" id="formPanel">
+        <h2>
+          <span>New order</span>
+          <span class="hint">serial, price, spend, recovery</span>
+        </h2>
+
+        <div class="formula">
+          <strong>Break-even formula</strong><br>
+          purchase price + money spent = return required to make break even
+        </div>
+
+        <form id="itemForm" autocomplete="off">
+          <div class="form-grid">
+            <div>
+              <label for="orderNumber">Order number</label>
+              <input id="orderNumber" name="orderNumber" type="text" required>
+            </div>
+            <div>
+              <label for="status">Status</label>
+              <select id="status" name="status">
+                <option value="open">Open</option>
+                <option value="sold">Sold</option>
+              </select>
+            </div>
+            <div class="full">
+              <label for="itemName">Item name</label>
+              <input id="itemName" name="itemName" type="text" placeholder="e.g. Camera body, watch, laptop" required>
+            </div>
+            <div class="full">
+              <label for="serialNumber">Serial number</label>
+              <input id="serialNumber" name="serialNumber" type="text" placeholder="Recorded from the item casing or box" required>
+            </div>
+            <div>
+              <label for="purchasePrice">Purchase price</label>
+              <input id="purchasePrice" name="purchasePrice" type="number" step="0.01" min="0" value="0" required>
+            </div>
+            <div>
+              <label for="moneySpent">Money spent on item</label>
+              <input id="moneySpent" name="moneySpent" type="number" step="0.01" min="0" value="0" required>
+            </div>
+            <div>
+              <label for="salePrice">Sale / return</label>
+              <input id="salePrice" name="salePrice" type="number" step="0.01" min="0" value="0">
+            </div>
+            <div>
+              <label for="dateAdded">Date logged</label>
+              <input id="dateAdded" name="dateAdded" type="date" required>
+            </div>
+            <div>
+              <label for="soldDate">Sold date</label>
+              <input id="soldDate" name="soldDate" type="date">
+            </div>
+            <div class="full">
+              <label for="notes">Notes</label>
+              <textarea id="notes" name="notes" placeholder="Condition, source, receipt notes, listing details"></textarea>
+            </div>
+          </div>
+
+          <div class="preview-row">
+            <div class="mini-metric">
+              <span class="mini-label">Return required to break even</span>
+              <span class="mini-value teal" id="previewBreakEven">£0.00</span>
+            </div>
+            <div class="mini-metric">
+              <span class="mini-label">Projected profit</span>
+              <span class="mini-value green" id="previewProfit">£0.00</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="primary" type="submit" id="submitButton">Add item</button>
+            <button class="muted" type="button" id="resetButton">Reset form</button>
+            <button class="secondary" type="button" id="seedButton">Next order</button>
+          </div>
+        </form>
+
+        <div class="note">
+          Order numbers are auto-incremented, but they can be edited before saving if you need to match a receipt or listing.
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <h2>
+          <span>Inventory ledger</span>
+          <span class="hint">open stock and completed sales</span>
+        </h2>
+
+        <div class="filters" role="tablist" aria-label="Ledger filters">
+          <button class="chip active" type="button" data-filter="all">All</button>
+          <button class="chip" type="button" data-filter="open">Open</button>
+          <button class="chip" type="button" data-filter="sold">Sold</button>
+        </div>
+
+        <div class="ledger-list" id="ledgerList"></div>
+
+        <div class="note">
+          Break-even is calculated from purchase price plus money spent on the item. Profit is only shown when a sale or return value is entered.
+        </div>
+      </section>
+    </div>
+
+    <div class="footer-actions">
+      <button class="primary" type="button" id="exportButton">Export JSON</button>
+      <button class="secondary" type="button" id="importButton">Import JSON</button>
+      <button class="muted" type="button" id="clearButton">Clear all items</button>
+      <button class="plain" type="button" id="saveButton">Save to SQLite</button>
+      <input class="file-input" id="importFile" type="file" accept="application/json">
+    </div>
+    <div class="small-copy" id="saveState">Not saved yet this session</div>
+  </div>
+
+<script>
+(function () {
+  const currency = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
+  const form = document.getElementById('itemForm');
+  const ledgerList = document.getElementById('ledgerList');
+  const saveState = document.getElementById('saveState');
+  const profitStamp = document.getElementById('profitStamp');
+  const ledgerCountPill = document.getElementById('ledgerCountPill');
+  const ledgerDate = document.getElementById('ledgerDate');
+  const submitButton = document.getElementById('submitButton');
+  const importFile = document.getElementById('importFile');
+  const quarterSelect = document.getElementById('quarterSelect');
+  const searchQuery = document.getElementById('searchQuery');
+  const filterButtons = Array.from(document.querySelectorAll('[data-filter]'));
+
+  const nodes = {
+    orderNumber: document.getElementById('orderNumber'),
+    status: document.getElementById('status'),
+    itemName: document.getElementById('itemName'),
+    serialNumber: document.getElementById('serialNumber'),
+    purchasePrice: document.getElementById('purchasePrice'),
+    moneySpent: document.getElementById('moneySpent'),
+    salePrice: document.getElementById('salePrice'),
+    dateAdded: document.getElementById('dateAdded'),
+    soldDate: document.getElementById('soldDate'),
+    notes: document.getElementById('notes'),
+    previewBreakEven: document.getElementById('previewBreakEven'),
+    previewProfit: document.getElementById('previewProfit'),
+    inventoryCost: document.getElementById('inventoryCost'),
+    moneySpentTotal: document.getElementById('moneySpentTotal'),
+    breakEvenTotal: document.getElementById('breakEvenTotal'),
+    realisedProfit: document.getElementById('realisedProfit')
+  };
+
+  let state = {
+    items: [],
+    activeFilter: 'all',
+    activeQuarter: getCurrentQuarterKey(),
+    searchQuery: '',
+    editingId: null
+  };
+
+  function formatMoney(value) {
+    return currency.format(Number(value) || 0);
+  }
+
+  function parseMoney(value) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function normalizeString(value) {
+    return String(value || '').trim();
+  }
+
+  function computeBreakEven(item) {
+    return parseMoney(item.purchasePrice) + parseMoney(item.moneySpent);
+  }
+
+  function computeProfit(item) {
+    const salePrice = parseMoney(item.salePrice);
+    if (!salePrice) return 0;
+    return salePrice - computeBreakEven(item);
+  }
+
+  function nextOrderNumber() {
+    const numbers = state.items
+      .map((item) => Number(String(item.orderNumber || '').replace(/\D+/g, '')))
+      .filter((number) => Number.isFinite(number));
+    const next = numbers.length ? Math.max(...numbers) + 1 : 1;
+    return `ORD-${String(next).padStart(4, '0')}`;
+  }
+
+  function createId() {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function getQuarterKey(dateValue) {
+    const date = new Date(dateValue || Date.now());
+    if (Number.isNaN(date.getTime())) {
+      const now = new Date();
+      return `${now.getFullYear()}-Q${Math.floor(now.getMonth() / 3) + 1}`;
+    }
+
+    return `${date.getFullYear()}-Q${Math.floor(date.getMonth() / 3) + 1}`;
+  }
+
+  function quarterLabel(quarterKey) {
+    const match = String(quarterKey || '').match(/^(\d{4})-Q([1-4])$/);
+    if (!match) return 'All quarters';
+    return `Q${match[2]} ${match[1]}`;
+  }
+
+  function quarterSortValue(quarterKey) {
+    const match = String(quarterKey || '').match(/^(\d{4})-Q([1-4])$/);
+    if (!match) return 0;
+    return Number(match[1]) * 10 + Number(match[2]);
+  }
+
+  function getCurrentQuarterKey() {
+    return getQuarterKey(new Date());
+  }
+
+  function resolveItemQuarter(item) {
+    if (item.quarterKey) return item.quarterKey;
+    if (item.status === 'sold' && item.soldDate) {
+      return getQuarterKey(item.soldDate);
+    }
+    return getQuarterKey(item.dateAdded || new Date());
+  }
+
+  function buildQuarterOptions(items, selectedQuarter) {
+    const currentQuarter = getCurrentQuarterKey();
+    const options = new Set(['all', currentQuarter, selectedQuarter]);
+
+    for (const item of items) {
+      options.add(resolveItemQuarter(item));
+    }
+
+    return Array.from(options)
+      .filter(Boolean)
+      .sort((left, right) => {
+        if (left === 'all') return -1;
+        if (right === 'all') return 1;
+        return quarterSortValue(right) - quarterSortValue(left);
+      });
+  }
+
+  function matchesSearch(item, query) {
+    if (!query) return true;
+    const haystack = [
+      item.orderNumber,
+      item.itemName,
+      item.serialNumber,
+      item.notes,
+      item.dateAdded,
+      item.soldDate,
+      resolveItemQuarter(item)
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(query.toLowerCase());
+  }
+
+  async function loadState() {
+    let loadedFromDb = false;
+    try {
+      const ledgerApi = globalThis.ledger;
+      if (ledgerApi && typeof ledgerApi.getSalesLedger === 'function') {
+        const data = await ledgerApi.getSalesLedger();
+        if (data && Array.isArray(data.items)) {
+          state.items = data.items.map((item) => ({
+            id: item.id || createId(),
+            orderNumber: normalizeString(item.orderNumber),
+            itemName: normalizeString(item.itemName),
+            serialNumber: normalizeString(item.serialNumber),
+            purchasePrice: parseMoney(item.purchasePrice),
+            moneySpent: parseMoney(item.moneySpent),
+            salePrice: parseMoney(item.salePrice),
+            status: item.status === 'sold' ? 'sold' : 'open',
+            dateAdded: item.dateAdded || new Date().toISOString().slice(0, 10),
+            soldDate: item.soldDate || '',
+            quarterKey: item.quarterKey || resolveItemQuarter(item),
+            notes: normalizeString(item.notes)
+          }));
+          state.activeFilter = ['all', 'open', 'sold'].includes(data.activeFilter) ? data.activeFilter : 'all';
+          state.activeQuarter = data.activeQuarter || getCurrentQuarterKey();
+          state.searchQuery = normalizeString(data.searchQuery || '');
+          loadedFromDb = true;
+        }
+      }
+    } catch (error) {
+      console.warn('Unable to load sales ledger state from SQLite.', error);
+    }
+
+    if (!loadedFromDb) {
+      try {
+        const raw = localStorage.getItem('sales-ledger-v1');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.items)) {
+          state.items = parsed.items.map((item) => ({
+            id: item.id || createId(),
+            orderNumber: normalizeString(item.orderNumber),
+            itemName: normalizeString(item.itemName),
+            serialNumber: normalizeString(item.serialNumber),
+            purchasePrice: parseMoney(item.purchasePrice),
+            moneySpent: parseMoney(item.moneySpent),
+            salePrice: parseMoney(item.salePrice),
+            status: item.status === 'sold' ? 'sold' : 'open',
+            dateAdded: item.dateAdded || new Date().toISOString().slice(0, 10),
+            soldDate: item.soldDate || '',
+            quarterKey: item.quarterKey || resolveItemQuarter(item),
+            notes: normalizeString(item.notes)
+          }));
+        }
+        if (parsed.activeFilter) {
+          state.activeFilter = ['all', 'open', 'sold'].includes(parsed.activeFilter) ? parsed.activeFilter : 'all';
+        }
+        state.activeQuarter = parsed.activeQuarter || getCurrentQuarterKey();
+        state.searchQuery = normalizeString(parsed.searchQuery || '');
+        if (state.items.length) {
+          await persistState('Migrated to SQLite');
+          localStorage.removeItem('sales-ledger-v1');
+        }
+      } catch (error) {
+        console.warn('Unable to load legacy sales ledger state.', error);
+      }
+    }
+  }
+
+  async function persistState(message = 'Saved to SQLite') {
+    try {
+      const ledgerApi = globalThis.ledger;
+      if (ledgerApi && typeof ledgerApi.saveSalesLedger === 'function') {
+        await ledgerApi.saveSalesLedger({
+          items: state.items,
+          activeFilter: state.activeFilter,
+          activeQuarter: state.activeQuarter,
+          searchQuery: state.searchQuery
+        });
+      }
+    } catch (error) {
+      console.warn('Unable to save sales ledger state.', error);
+    }
+    saveState.textContent = message;
+  }
+
+  function syncSoldDateField() {
+    const isSold = nodes.status.value === 'sold';
+    nodes.soldDate.disabled = !isSold;
+    if (isSold && !nodes.soldDate.value) {
+      nodes.soldDate.value = nodes.dateAdded.value || new Date().toISOString().slice(0, 10);
+    }
+    if (!isSold) {
+      nodes.soldDate.value = '';
+    }
+  }
+
+  function clearForm() {
+    state.editingId = null;
+    submitButton.textContent = 'Add item';
+    form.reset();
+    nodes.orderNumber.value = nextOrderNumber();
+    nodes.dateAdded.value = new Date().toISOString().slice(0, 10);
+    nodes.soldDate.value = '';
+    nodes.status.value = 'open';
+    nodes.purchasePrice.value = '0';
+    nodes.moneySpent.value = '0';
+    nodes.salePrice.value = '0';
+    syncSoldDateField();
+    refreshPreview();
+  }
+
+  function startEdit(itemId) {
+    const item = state.items.find((entry) => entry.id === itemId);
+    if (!item) return;
+
+    state.editingId = itemId;
+    submitButton.textContent = 'Update item';
+    nodes.orderNumber.value = item.orderNumber;
+    nodes.status.value = item.status;
+    nodes.itemName.value = item.itemName;
+    nodes.serialNumber.value = item.serialNumber;
+    nodes.purchasePrice.value = String(item.purchasePrice);
+    nodes.moneySpent.value = String(item.moneySpent);
+    nodes.salePrice.value = String(item.salePrice);
+    nodes.dateAdded.value = item.dateAdded;
+    nodes.soldDate.value = item.soldDate || '';
+    nodes.soldDate.disabled = item.status !== 'sold';
+    nodes.notes.value = item.notes;
+    refreshPreview();
+    document.getElementById('formPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function deleteItem(itemId) {
+    state.items = state.items.filter((item) => item.id !== itemId);
+    if (state.editingId === itemId) {
+      clearForm();
+    }
+    render();
+    await persistState('Item removed');
+  }
+
+  async function upsertItem(payload) {
+    const wasEditing = Boolean(state.editingId);
+    const item = {
+      id: state.editingId || createId(),
+      orderNumber: normalizeString(payload.orderNumber),
+      itemName: normalizeString(payload.itemName),
+      serialNumber: normalizeString(payload.serialNumber),
+      purchasePrice: parseMoney(payload.purchasePrice),
+      moneySpent: parseMoney(payload.moneySpent),
+      salePrice: parseMoney(payload.salePrice),
+      status: payload.status === 'sold' ? 'sold' : 'open',
+      dateAdded: payload.dateAdded,
+      soldDate: payload.status === 'sold' ? (payload.soldDate || payload.dateAdded) : '',
+      quarterKey: payload.status === 'sold'
+        ? getQuarterKey(payload.soldDate || payload.dateAdded)
+        : getQuarterKey(payload.dateAdded),
+      notes: normalizeString(payload.notes)
+    };
+
+    if (state.editingId) {
+      state.items = state.items.map((existing) => existing.id === state.editingId ? item : existing);
+    } else {
+      state.items.unshift(item);
+    }
+
+    state.items.sort((a, b) => {
+      const quarterDelta = quarterSortValue(resolveItemQuarter(b)) - quarterSortValue(resolveItemQuarter(a));
+      if (quarterDelta !== 0) return quarterDelta;
+      const aNum = Number(String(a.orderNumber).replace(/\D+/g, '')) || 0;
+      const bNum = Number(String(b.orderNumber).replace(/\D+/g, '')) || 0;
+      if (aNum !== bNum) return aNum - bNum;
+      return String(a.dateAdded).localeCompare(String(b.dateAdded));
+    });
+
+    clearForm();
+    render();
+    await persistState(wasEditing ? 'Item updated' : 'Item added');
+  }
+
+  function refreshPreview() {
+    const purchasePrice = parseMoney(nodes.purchasePrice.value);
+    const moneySpent = parseMoney(nodes.moneySpent.value);
+    const salePrice = parseMoney(nodes.salePrice.value);
+    const breakEven = purchasePrice + moneySpent;
+    const profit = salePrice ? salePrice - breakEven : 0;
+
+    nodes.previewBreakEven.textContent = formatMoney(breakEven);
+    nodes.previewProfit.textContent = formatMoney(profit);
+    nodes.previewProfit.style.color = profit < 0 ? 'var(--rust)' : 'var(--green)';
+  }
+
+  function renderSummary() {
+    const quarterItems = state.activeQuarter === 'all'
+      ? state.items
+      : state.items.filter((item) => resolveItemQuarter(item) === state.activeQuarter);
+    const inventoryCost = quarterItems.reduce((sum, item) => sum + parseMoney(item.purchasePrice), 0);
+    const moneySpentTotal = quarterItems.reduce((sum, item) => sum + parseMoney(item.moneySpent), 0);
+    const breakEvenTotal = quarterItems.reduce((sum, item) => sum + computeBreakEven(item), 0);
+    const realisedProfit = quarterItems.reduce((sum, item) => sum + (item.status === 'sold' ? computeProfit(item) : 0), 0);
+    const activeCount = quarterItems.filter((item) => item.status === 'open').length;
+    const soldCount = quarterItems.filter((item) => item.status === 'sold').length;
+
+    nodes.inventoryCost.textContent = formatMoney(inventoryCost);
+    nodes.moneySpentTotal.textContent = formatMoney(moneySpentTotal);
+    nodes.breakEvenTotal.textContent = formatMoney(breakEvenTotal);
+    nodes.realisedProfit.textContent = formatMoney(realisedProfit);
+    ledgerCountPill.textContent = `${quarterItems.length} item${quarterItems.length === 1 ? '' : 's'}`;
+    ledgerDate.textContent = state.activeQuarter === 'all' ? 'All quarters' : quarterLabel(state.activeQuarter);
+
+    profitStamp.textContent = state.activeQuarter === 'all'
+      ? `${formatMoney(realisedProfit)} realised`
+      : `${quarterLabel(state.activeQuarter)} ${formatMoney(realisedProfit)} realised`;
+    profitStamp.classList.toggle('negative', realisedProfit < 0);
+  }
+
+  function renderList() {
+    const baseItems = state.searchQuery
+      ? state.items
+      : (state.activeQuarter === 'all' ? state.items : state.items.filter((item) => resolveItemQuarter(item) === state.activeQuarter));
+    const visibleItems = baseItems.filter((item) => {
+      if (!matchesSearch(item, state.searchQuery)) return false;
+      if (state.activeFilter === 'open') return item.status === 'open';
+      if (state.activeFilter === 'sold') return item.status === 'sold';
+      return true;
+    });
+
+    if (!visibleItems.length) {
+      ledgerList.innerHTML = '<div class="empty">No items match this quarter or search. Add a tracked item to start logging serials, spend, and break-even values.</div>';
+      return;
+    }
+
+    ledgerList.innerHTML = visibleItems.map((item) => {
+      const breakEven = computeBreakEven(item);
+      const profit = computeProfit(item);
+      const profitClass = profit < 0 ? 'rust' : 'green';
+      const profitText = item.salePrice ? formatMoney(profit) : '—';
+      const saleText = item.salePrice ? formatMoney(item.salePrice) : '—';
+      const quarterTag = quarterLabel(resolveItemQuarter(item));
+
+      return `
+        <article class="ledger-item">
+          <div class="ledger-top">
+            <div>
+              <div class="order">${escapeHtml(item.orderNumber)}</div>
+              <h3 class="item-title">${escapeHtml(item.itemName || 'Untitled item')}</h3>
+              <div class="item-meta">Serial: ${escapeHtml(item.serialNumber || '—')}<br>Date logged: ${escapeHtml(item.dateAdded || '—')}<br>Quarter: ${escapeHtml(quarterTag)}</div>
+            </div>
+            <div>
+              <div class="item-meta">${escapeHtml(item.notes || 'No notes recorded yet.')}<br>Sold date: ${escapeHtml(item.soldDate || '—')}</div>
+            </div>
+            <div class="row-actions">
+              <span class="status ${item.status}">${item.status}</span>
+              <button type="button" data-action="edit" data-id="${item.id}">Edit</button>
+              <button type="button" data-action="delete" data-id="${item.id}">Delete</button>
+            </div>
+          </div>
+          <div class="ledger-metrics">
+            <div class="metric"><span class="k">Purchase price</span><span class="v">${formatMoney(item.purchasePrice)}</span></div>
+            <div class="metric"><span class="k">Money spent</span><span class="v">${formatMoney(item.moneySpent)}</span></div>
+            <div class="metric"><span class="k">Break-even return</span><span class="v">${formatMoney(breakEven)}</span></div>
+            <div class="metric"><span class="k">Sale / profit</span><span class="v ${profitClass}">${saleText} / ${profitText}</span></div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function renderFilters() {
+    filterButtons.forEach((button) => {
+      button.classList.toggle('active', button.dataset.filter === state.activeFilter);
+    });
+  }
+
+  function renderQuarterOptions() {
+    const options = buildQuarterOptions(state.items, state.activeQuarter);
+    quarterSelect.innerHTML = options.map((quarter) => {
+      const label = quarter === 'all' ? 'All quarters' : quarterLabel(quarter);
+      return `<option value="${escapeHtml(quarter)}">${escapeHtml(label)}</option>`;
+    }).join('');
+    quarterSelect.value = options.includes(state.activeQuarter) ? state.activeQuarter : 'all';
+    if (searchQuery.value !== state.searchQuery) {
+      searchQuery.value = state.searchQuery;
+    }
+  }
+
+  function render() {
+    renderQuarterOptions();
+    renderSummary();
+    renderFilters();
+    renderList();
+  }
+
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify({
+      items: state.items,
+      activeFilter: state.activeFilter,
+      activeQuarter: state.activeQuarter,
+      searchQuery: state.searchQuery
+    }, null, 2)], {
+      type: 'application/json'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'sales-ledger-export.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    saveState.textContent = 'Export complete';
+  }
+
+  async function importJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        if (!Array.isArray(parsed.items)) {
+          throw new Error('Invalid file format');
+        }
+
+        state.items = parsed.items.map((item) => ({
+          id: item.id || createId(),
+          orderNumber: normalizeString(item.orderNumber),
+          itemName: normalizeString(item.itemName),
+          serialNumber: normalizeString(item.serialNumber),
+          purchasePrice: parseMoney(item.purchasePrice),
+          moneySpent: parseMoney(item.moneySpent),
+          salePrice: parseMoney(item.salePrice),
+          status: item.status === 'sold' ? 'sold' : 'open',
+          dateAdded: item.dateAdded || new Date().toISOString().slice(0, 10),
+          soldDate: item.soldDate || '',
+          quarterKey: item.quarterKey || resolveItemQuarter(item),
+          notes: normalizeString(item.notes)
+        }));
+
+        state.activeFilter = ['all', 'open', 'sold'].includes(parsed.activeFilter) ? parsed.activeFilter : 'all';
+        state.activeQuarter = parsed.activeQuarter || getCurrentQuarterKey();
+        state.searchQuery = normalizeString(parsed.searchQuery || '');
+        persistState('Import complete');
+        render();
+        clearForm();
+      } catch (error) {
+        saveState.textContent = 'Import failed';
+        alert('That file does not look like a sales ledger export.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const orderNumber = normalizeString(nodes.orderNumber.value);
+    const duplicate = state.items.some((item) => item.orderNumber.toLowerCase() === orderNumber.toLowerCase() && item.id !== state.editingId);
+    if (duplicate) {
+      alert('That order number is already in use. Choose another one.');
+      return;
+    }
+
+    upsertItem({
+      orderNumber,
+      itemName: nodes.itemName.value,
+      serialNumber: nodes.serialNumber.value,
+      purchasePrice: nodes.purchasePrice.value,
+      moneySpent: nodes.moneySpent.value,
+      salePrice: nodes.salePrice.value,
+      status: nodes.status.value,
+      dateAdded: nodes.dateAdded.value,
+      soldDate: nodes.soldDate.value,
+      notes: nodes.notes.value
+    });
+  });
+
+  form.addEventListener('input', refreshPreview);
+  form.addEventListener('change', (event) => {
+    if (event.target === nodes.status || event.target === nodes.dateAdded) {
+      syncSoldDateField();
+    }
+  });
+
+  document.getElementById('resetButton').addEventListener('click', clearForm);
+  document.getElementById('seedButton').addEventListener('click', () => {
+    nodes.orderNumber.value = nextOrderNumber();
+    saveState.textContent = 'Next order number prepared';
+  });
+  document.getElementById('saveButton').addEventListener('click', () => persistState('Saved to SQLite'));
+  document.getElementById('exportButton').addEventListener('click', exportJson);
+  document.getElementById('importButton').addEventListener('click', () => importFile.click());
+  document.getElementById('clearButton').addEventListener('click', () => {
+    if (!confirm('Clear all sales ledger items?')) return;
+    state.items = [];
+    clearForm();
+    render();
+    persistState('All items cleared');
+  });
+
+  quarterSelect.addEventListener('change', () => {
+    state.activeQuarter = quarterSelect.value;
+    render();
+    persistState('Quarter updated');
+  });
+
+  searchQuery.addEventListener('input', () => {
+    state.searchQuery = normalizeString(searchQuery.value);
+    render();
+    persistState('Search updated');
+  });
+
+  importFile.addEventListener('change', () => {
+    const [file] = importFile.files || [];
+    importJsonFile(file);
+    importFile.value = '';
+  });
+
+  filterButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      state.activeFilter = button.dataset.filter;
+      render();
+      persistState('Filter updated');
+    });
+  });
+
+  ledgerList.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const action = target.dataset.action;
+    const itemId = target.dataset.id;
+    if (!action || !itemId) return;
+
+    if (action === 'edit') startEdit(itemId);
+    if (action === 'delete') deleteItem(itemId);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && state.editingId) {
+      clearForm();
+    }
+  });
+
+  (async () => {
+    await loadState();
+    nodes.dateAdded.value = new Date().toISOString().slice(0, 10);
+    nodes.orderNumber.value = nextOrderNumber();
+    nodes.purchasePrice.value = '0';
+    nodes.moneySpent.value = '0';
+    nodes.salePrice.value = '0';
+    ledgerDate.textContent = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    render();
+    refreshPreview();
+    if (state.items.length) {
+      await persistState('Loaded from SQLite');
+    } else {
+      saveState.textContent = 'Connected to SQLite';
+    }
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+1. Needs to include a way to remove recurring payments - the current issue is a duplicate rent payment that affects accuracy.
+2. Items such as rent and other keywords should only be allowed to be entered once as a recurring payment (can be entered as many times as wanted if one-off payment) 
+3. Added a calendar view that allows the user to switch between list view (current default) and a calendar screen view

@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ledger — Monthly Spending Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF0E6;
+    --paper-line: #D6DBC6;
+    --card: #F8F9F3;
+    --ink: #202D24;
+    --ink-soft: #5A6B5C;
+    --ink-faint: #8B9A8C;
+    --brass: #A9843C;
+    --teal: #3E7C88;
+    --green: #33604A;
+    --rust: #A0432B;
+    --radius: 3px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    background-image:
+      repeating-linear-gradient(transparent, transparent 34px, var(--paper-line) 35px);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    padding: 32px 20px 80px;
+  }
+
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 34px;
+    margin: 0;
+    letter-spacing: 0.3px;
+  }
+  h1 span { color: var(--brass); font-style: italic; font-weight: 500; }
+  .subtitle {
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .month-nav button {
+    background: none;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    width: 30px; height: 30px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .month-nav button:hover { background: var(--ink); color: var(--paper); }
+  .month-label {
+    font-size: 15px;
+    min-width: 130px;
+    text-align: center;
+    font-weight: 500;
+  }
+
+  .stamp-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 6px 20px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .totals { display: flex; gap: 28px; font-family: 'IBM Plex Mono', monospace; }
+  .totals .figure { display: flex; flex-direction: column; gap: 2px; }
+  .totals .label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
+  .totals .value { font-size: 20px; font-weight: 600; }
+  .totals .value.in { color: var(--green); }
+  .totals .value.out { color: var(--rust); }
+
+  .stamp {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 18px;
+    border: 3px double var(--green);
+    color: var(--green);
+    border-radius: 6px;
+    transform: rotate(-3deg);
+    white-space: nowrap;
+  }
+  .stamp.negative { border-color: var(--rust); color: var(--rust); }
+
+  .goals-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  @media (max-width: 640px) { .goals-row { grid-template-columns: 1fr; } }
+
+  .goal-card {
+    background: var(--card);
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .goal-card h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .goal-card .goal-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .goal-card .goal-input-row span.pfx {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ink-soft);
+  }
+  .goal-card input[type="number"] {
+    width: 90px;
+    padding: 5px 7px;
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+  }
+
+  .progress-track {
+    height: 8px;
+    background: var(--paper-line);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+  .progress-fill.negative { background: var(--rust); }
+  .goal-note {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .auto-budget-figure {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--teal);
+  }
+  .auto-budget-figure .per-week {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+
+  .flex-warning {
+    background: var(--rust-soft, #F1E2DA);
+    border: 1px solid var(--rust);
+    color: var(--rust);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 12.5px;
+    margin-bottom: 22px;
+    line-height: 1.5;
+  }
+
+  .week-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .week-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .week-row .week-label {
+    width: 92px;
+    flex-shrink: 0;
+    color: var(--ink-soft);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+  }
+  .week-row .week-track {
+    flex: 1;
+    height: 7px;
+    background: var(--paper-line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .week-row .week-fill { height: 100%; background: var(--green); }
+  .week-row .week-fill.negative { background: var(--rust); }
+  .week-row .week-amt {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    width: 108px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 640px) {
+    .columns { grid-template-columns: 1fr; }
+    header { flex-direction: column; align-items: flex-start; }
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    padding: 18px 18px 14px;
+  }
+  .panel h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel.income h2 { color: var(--green); }
+  .panel.outgoings h2 { color: var(--rust); }
+
+  .panel-total {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+  }
+
+  ul.entries { list-style: none; margin: 0; padding: 0; }
+  ul.entries li {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--paper-line);
+    flex-wrap: nowrap;
+  }
+  ul.entries li:last-child { border-bottom: none; }
+  .entry-date {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-width: 38px;
+  }
+  .entry-label {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+  }
+  .entry-label .recur-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--brass);
+    display: inline-block;
+    margin-right: 5px;
+    flex-shrink: 0;
+    opacity: 0.9;
+  }
+  .entry-label .recur-dot.freq-weekly { background: var(--teal); }
+  .leader {
+    flex: 1;
+    border-bottom: 1.5px dotted var(--ink-soft);
+    margin: 0 6px;
+    transform: translateY(-4px);
+    min-width: 10px;
+  }
+  .entry-amount {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .entry-actions {
+    display: flex;
+    gap: 4px;
+    margin-left: 4px;
+  }
+  .entry-actions button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-size: 13px;
+    padding: 2px 4px;
+    opacity: 0.6;
+  }
+  .entry-actions button:hover { opacity: 1; color: var(--ink); }
+
+  .empty-row {
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+    padding: 10px 0;
+  }
+
+  .add-row {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .add-row input[type="text"] {
+    flex: 1 1 100px;
+    min-width: 90px;
+    padding: 6px 8px;
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+  }
+  .add-row input[type="number"] {
+    width: 80px;
+    padding: 6px 8px;
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+  }
+  .add-row input[type="date"] {
+    padding: 5px 6px;
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .add-row select {
+    padding: 6px 7px;
+    border: 1px solid var(--paper-line);
+    border-radius: var(--radius);
+    background: #fff;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .add-row button.add-btn {
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: var(--radius);
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .add-row button.add-btn:hover { background: var(--brass); }
+
+  .save-bar {
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+  }
+  .save-btn {
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 9px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .save-btn:hover { background: var(--ink); }
+  .save-status {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  footer {
+    margin-top: 30px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  footer button {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 11px;
+    padding: 0;
+  }
+  footer button:hover { color: var(--rust); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .toast.show { opacity: 1; }
+
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--ink-soft);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+  }
+
+  .recur-note {
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .recur-note .key { display: inline-flex; align-items: center; gap: 4px; }
+  .recur-note .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--brass); display: inline-block; }
+  .recur-note .dot.weekly { background: var(--teal); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="loading" id="loading">Opening the ledger…</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const monthLabel = (d) => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const fmt = (n) => '£' + (Number(n) || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const daysInMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const isoDate = (y, m, day) => `${y}-${pad2(m + 1)}-${pad2(day)}`;
+  const parseIso = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const toIso = (d) => isoDate(d.getFullYear(), d.getMonth(), d.getDate());
+  const shortDate = (iso) => {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    return `${d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]}`;
+  };
+
+  const ledger = window.ledger || {
+    async getMonth(monthKey) {
+      const value = window.localStorage.getItem('month:' + monthKey);
+      return value ? JSON.parse(value) : { income: [], outgoings: [], goals: { savings: 0 } };
+    },
+    async saveMonth(monthKey, data) {
+      window.localStorage.setItem('month:' + monthKey, JSON.stringify(data));
+      return true;
+    },
+    async getLastViewedMonth() {
+      return window.localStorage.getItem('lastViewedMonth');
+    },
+    async setLastViewedMonth(monthKey) {
+      window.localStorage.setItem('lastViewedMonth', monthKey);
+      return true;
+    },
+    async exportData() { return { canceled: true }; },
+    async importData() { return { canceled: true }; }
+  };
+
+  let current = new Date();
+  current.setDate(1);
+  let monthData = null; // { income: [], outgoings: [], goals: { savings } }
+  let lastSavedAt = null;
+
+  const app = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  // Move an ISO date's day-of-month onto the target month, clamping to that month's length
+  function adjustDateToMonth(iso, targetDate) {
+    if (!iso) return defaultDateFor(targetDate);
+    const day = Number(iso.split('-')[2]);
+    const maxDay = daysInMonth(targetDate);
+    const clamped = Math.min(day, maxDay);
+    return isoDate(targetDate.getFullYear(), targetDate.getMonth(), clamped);
+  }
+
+  function defaultDateFor(targetDate) {
+    const today = new Date();
+    if (today.getFullYear() === targetDate.getFullYear() && today.getMonth() === targetDate.getMonth()) {
+      return isoDate(today.getFullYear(), today.getMonth(), today.getDate());
+    }
+    return isoDate(targetDate.getFullYear(), targetDate.getMonth(), 1);
+  }
+
+  // All weekly occurrences from startIso through the end of startIso's own month (used when adding a new weekly entry)
+  function weeklyOccurrencesWithinSameMonth(startIso) {
+    const start = parseIso(startIso);
+    const monthEnd = new Date(start.getFullYear(), start.getMonth(), daysInMonth(start));
+    const dates = [];
+    let d = new Date(start);
+    while (d <= monthEnd) {
+      dates.push(toIso(d));
+      d.setDate(d.getDate() + 7);
+    }
+    return dates;
+  }
+
+  // Continue a weekly series into targetDate's month, given the latest known occurrence (anchorIso, from an earlier month)
+  function weeklyOccurrencesForward(anchorIso, targetDate) {
+    const anchor = parseIso(anchorIso);
+    const monthStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1);
+    const monthEnd = new Date(targetDate.getFullYear(), targetDate.getMonth(), daysInMonth(targetDate));
+    const diffDays = Math.round((monthStart - anchor) / 86400000);
+    let k = Math.ceil(diffDays / 7);
+    if (k < 1) k = 1;
+    const dates = [];
+    let d = new Date(anchor);
+    d.setDate(d.getDate() + 7 * k);
+    while (d <= monthEnd) {
+      if (d >= monthStart) dates.push(toIso(d));
+      d.setDate(d.getDate() + 7);
+    }
+    return dates;
+  }
+
+  function carryForward(list, targetDate) {
+    const result = [];
+
+    // Monthly items: one entry, keeps its day-of-month
+    list.filter(e => e.frequency === 'monthly').forEach(e => {
+      result.push({ ...e, id: uid(), date: adjustDateToMonth(e.date, targetDate) });
+    });
+
+    // Weekly items: group by series, continue the cadence from the latest known occurrence
+    const weekly = list.filter(e => e.frequency === 'weekly');
+    const bySeries = {};
+    weekly.forEach(e => {
+      const key = e.seriesId || e.id;
+      if (!bySeries[key] || e.date > bySeries[key].date) bySeries[key] = e;
+    });
+    Object.values(bySeries).forEach(anchorEntry => {
+      const seriesId = anchorEntry.seriesId || anchorEntry.id;
+      weeklyOccurrencesForward(anchorEntry.date, targetDate).forEach(dateIso => {
+        result.push({ id: uid(), seriesId, label: anchorEntry.label, amount: anchorEntry.amount, date: dateIso, frequency: 'weekly' });
+      });
+    });
+
+    return result;
+  }
+
+  async function loadMonth(date) {
+    const key = 'month:' + monthKey(date);
+    try {
+      const result = await ledger.getMonth(monthKey(date));
+      if (result) {
+        if (!result.goals) result.goals = { savings: 0 };
+        if (!Array.isArray(result.income)) result.income = [];
+        if (!Array.isArray(result.outgoings)) result.outgoings = [];
+        return result;
+      }
+    } catch (e) { /* not found, fall through to seed from a previous month */ }
+
+    const seed = await findMostRecentMonth(date);
+    if (seed) {
+      const income = carryForward(seed.income, date);
+      const outgoings = carryForward(seed.outgoings, date);
+      const goals = seed.goals ? { ...seed.goals } : { savings: 0 };
+      return { income, outgoings, goals };
+    }
+    return { income: [], outgoings: [], goals: { savings: 0 } };
+  }
+
+  async function findMostRecentMonth(beforeDate) {
+    let d = new Date(beforeDate);
+    for (let i = 0; i < 24; i++) {
+      d.setMonth(d.getMonth() - 1);
+      try {
+        const result = await ledger.getMonth(monthKey(d));
+        if (result && (result.income?.length || result.outgoings?.length || Number(result.goals?.savings) > 0)) return result;
+      } catch (e) { /* keep looking */ }
+    }
+    return null;
+  }
+
+  async function saveMonth() {
+    const key = 'month:' + monthKey(current);
+    try {
+      const result = await ledger.saveMonth(monthKey(current), monthData);
+      if (!result) {
+        toast('Could not save — try again');
+        return false;
+      }
+      lastSavedAt = new Date();
+      return true;
+    } catch (e) {
+      toast('Storage error — changes may not persist');
+      return false;
+    }
+  }
+
+  async function rememberLastViewedMonth() {
+    try {
+      await ledger.setLastViewedMonth(monthKey(current));
+    } catch (e) { /* non-critical — worst case it reopens on the current month */ }
+  }
+
+  function total(list) {
+    return list.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  }
+
+  function getWeeks() {
+    const totalDays = daysInMonth(current);
+    const weeks = [];
+    let dayStart = 1;
+    let idx = 1;
+    while (dayStart <= totalDays) {
+      const dayEnd = Math.min(dayStart + 6, totalDays);
+      weeks.push({ index: idx, start: dayStart, end: dayEnd });
+      dayStart = dayEnd + 1;
+      idx++;
+    }
+    return weeks;
+  }
+
+  function spentInRange(startDay, endDay) {
+    return monthData.outgoings.reduce((sum, e) => {
+      if (!e.date) return sum;
+      const day = Number(e.date.split('-')[2]);
+      return (day >= startDay && day <= endDay) ? sum + (Number(e.amount) || 0) : sum;
+    }, 0);
+  }
+
+  function render() {
+    const incomeTotal = total(monthData.income);
+    const outgoingsTotal = total(monthData.outgoings);
+    const balance = incomeTotal - outgoingsTotal;
+    const positive = balance >= 0;
+    const goals = monthData.goals || { savings: 0 };
+
+    const savingsGoal = Number(goals.savings) || 0;
+    const savingsPct = savingsGoal > 0 ? Math.min(100, Math.max(0, (balance / savingsGoal) * 100)) : 0;
+    const savingsOk = balance >= 0;
+
+    const weeks = getWeeks();
+
+    // Weekly budget is derived, not entered: whatever's left of income after outgoings
+    // and the savings goal, spread evenly across the weeks in the month.
+    const flexible = incomeTotal - outgoingsTotal - savingsGoal;
+    const weeklyBudget = weeks.length > 0 ? Math.max(0, flexible) / weeks.length : 0;
+    const flexibilityRatio = incomeTotal > 0 ? flexible / incomeTotal : null;
+    const hasFullPicture = incomeTotal > 0 && (outgoingsTotal > 0 || savingsGoal > 0);
+
+    let flexWarning = null;
+    if (hasFullPicture) {
+      if (flexible <= 0) {
+        flexWarning = `Outgoings and your savings goal add up to ${fmt(outgoingsTotal + savingsGoal)} — that's more than your ${fmt(incomeTotal)} income, so there's no weekly budget left.`;
+      } else if (flexibilityRatio < 0.10) {
+        flexWarning = `Only ${(flexibilityRatio * 100).toFixed(1)}% of your income is left over as flexibility once outgoings and your savings goal are covered — under the recommended 10% buffer.`;
+      }
+    }
+
+    app.innerHTML = `
+      <header>
+        <div>
+          <h1>Led<span>ger</span></h1>
+          <div class="subtitle">Monthly income &amp; outgoings</div>
+        </div>
+        <div class="month-nav">
+          <button id="prevBtn" aria-label="Previous month">‹</button>
+          <span class="month-label">${monthLabel(current)}</span>
+          <button id="nextBtn" aria-label="Next month">›</button>
+        </div>
+      </header>
+
+      <div class="stamp-strip">
+        <div class="totals">
+          <div class="figure">
+            <span class="label">Income</span>
+            <span class="value in">${fmt(incomeTotal)}</span>
+          </div>
+          <div class="figure">
+            <span class="label">Outgoings</span>
+            <span class="value out">${fmt(outgoingsTotal)}</span>
+          </div>
+        </div>
+        <div class="stamp ${positive ? '' : 'negative'}">
+          ${fmt(Math.abs(balance))} ${positive ? 'in the black' : 'in the red'}
+        </div>
+      </div>
+
+      <div class="goals-row">
+        <div class="goal-card">
+          <h3>Savings goal</h3>
+          <div class="goal-input-row">
+            <span class="pfx">£</span>
+            <input type="number" id="savingsGoalInput" value="${savingsGoal || ''}" placeholder="0.00" step="0.01">
+            <span style="font-size:12px;color:var(--ink-soft);">per month</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${savingsOk ? '' : 'negative'}" style="width:${savingsGoal > 0 ? savingsPct : 0}%;"></div>
+          </div>
+          <div class="goal-note">
+            ${savingsGoal > 0
+              ? (balance >= savingsGoal
+                  ? `Goal reached — set aside ${fmt(balance)} this month`
+                  : `${fmt(Math.max(0, balance))} of ${fmt(savingsGoal)} so far`)
+              : 'Set a target to track progress'}
+          </div>
+        </div>
+
+        <div class="goal-card">
+          <h3>Weekly budget <span style="font-weight:400; text-transform:none; letter-spacing:0; font-size:11px;">(auto)</span></h3>
+          <div class="auto-budget-figure">${fmt(weeklyBudget)}<span class="per-week"> / week</span></div>
+          <div class="goal-note" style="margin-top:2px;">
+            ${hasFullPicture
+              ? `Income ${fmt(incomeTotal)} − outgoings ${fmt(outgoingsTotal)} − savings goal ${fmt(savingsGoal)}, split across ${weeks.length} week${weeks.length === 1 ? '' : 's'}`
+              : 'Add income, outgoings, and a savings goal to calculate this'}
+          </div>
+          <div class="week-list">
+            ${weeks.map(w => {
+              const spent = spentInRange(w.start, w.end);
+              const pct = weeklyBudget > 0 ? Math.min(100, (spent / weeklyBudget) * 100) : 0;
+              const over = weeklyBudget > 0 && spent > weeklyBudget;
+              return `
+                <div class="week-row">
+                  <span class="week-label">${w.start}–${w.end} ${monthLabel(current).split(' ')[0].slice(0,3)}</span>
+                  <span class="week-track"><span class="week-fill ${over ? 'negative' : ''}" style="width:${weeklyBudget > 0 ? pct : 0}%;"></span></span>
+                  <span class="week-amt">${fmt(spent)}${weeklyBudget > 0 ? ' / ' + fmt(weeklyBudget) : ''}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+
+      ${flexWarning ? `<div class="flex-warning">⚠ ${flexWarning}</div>` : ''}
+
+      <div class="columns">
+        <section class="panel income">
+          <h2>Income <span class="panel-total">${fmt(incomeTotal)}</span></h2>
+          <ul class="entries" id="incomeList"></ul>
+          <div class="add-row">
+            <input type="text" id="incomeLabel" placeholder="e.g. Wage, Freelance">
+            <input type="number" id="incomeAmount" placeholder="0.00" step="0.01">
+            <input type="date" id="incomeDate" value="${defaultDateFor(current)}">
+            <select id="incomeFreq">
+              <option value="once">One-off</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly" selected>Monthly</option>
+            </select>
+            <button class="add-btn" id="addIncomeBtn">Add</button>
+          </div>
+        </section>
+
+        <section class="panel outgoings">
+          <h2>Outgoings <span class="panel-total">${fmt(outgoingsTotal)}</span></h2>
+          <ul class="entries" id="outgoingsList"></ul>
+          <div class="add-row">
+            <input type="text" id="outLabel" placeholder="e.g. Rent, Groceries">
+            <input type="number" id="outAmount" placeholder="0.00" step="0.01">
+            <input type="date" id="outDate" value="${defaultDateFor(current)}">
+            <select id="outFreq">
+              <option value="once">One-off</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly" selected>Monthly</option>
+            </select>
+            <button class="add-btn" id="addOutBtn">Add</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="recur-note">
+        <span class="key"><span class="dot"></span>Monthly — carries forward on the same day each month</span>
+        <span class="key"><span class="dot weekly"></span>Weekly — repeats every 7 days from its date</span>
+      </div>
+
+      <div class="save-bar">
+        <button class="save-btn" id="saveBtn">Save</button>
+        <button class="save-btn" id="exportBtn" style="background:var(--teal);">Export</button>
+        <button class="save-btn" id="importBtn" style="background:var(--brass);">Import</button>
+        <span class="save-status" id="saveStatus">${lastSavedAt ? 'Last saved ' + lastSavedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : 'Not saved yet this session'}</span>
+      </div>
+
+      <footer>
+        <button id="resetBtn">Clear this month's entries</button>
+      </footer>
+    `;
+
+    renderList('incomeList', monthData.income, 'income');
+    renderList('outgoingsList', monthData.outgoings, 'outgoings');
+
+    document.getElementById('prevBtn').onclick = () => changeMonth(-1);
+    document.getElementById('nextBtn').onclick = () => changeMonth(1);
+    document.getElementById('addIncomeBtn').onclick = () => addEntry('income');
+    document.getElementById('addOutBtn').onclick = () => addEntry('outgoings');
+    document.getElementById('resetBtn').onclick = clearMonth;
+    document.getElementById('saveBtn').onclick = async () => {
+      const ok = await saveMonth();
+      render();
+      if (ok) toast('Saved — your entries are stored');
+    };
+    document.getElementById('exportBtn').onclick = async () => {
+      const result = await ledger.exportData();
+      if (!result?.canceled) toast('Exported to spreadsheet');
+    };
+    document.getElementById('importBtn').onclick = async () => {
+      const result = await ledger.importData();
+      if (!result?.canceled) {
+        monthData = await loadMonth(current);
+        render();
+        toast('Imported spreadsheet');
+      }
+    };
+
+    document.getElementById('savingsGoalInput').addEventListener('change', (e) => {
+      monthData.goals.savings = parseFloat(e.target.value) || 0;
+      saveMonth();
+      render();
+    });
+    ['incomeLabel', 'incomeAmount'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addEntry('income');
+      });
+    });
+    ['outLabel', 'outAmount'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addEntry('outgoings');
+      });
+    });
+  }
+
+  function renderList(elId, list, kind) {
+    const el = document.getElementById(elId);
+    const sorted = [...list].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    if (!sorted.length) {
+      el.innerHTML = `<li class="empty-row" style="border:none;">Nothing added yet.</li>`;
+      return;
+    }
+    el.innerHTML = sorted.map(e => `
+      <li data-id="${e.id}">
+        <span class="entry-date">${shortDate(e.date)}</span>
+        <span class="entry-label">${e.frequency && e.frequency !== 'once' ? `<span class="recur-dot ${e.frequency === 'weekly' ? 'freq-weekly' : ''}" title="${e.frequency === 'weekly' ? 'Repeats weekly' : 'Repeats monthly'}"></span>` : ''}${escapeHtml(e.label)}</span>
+        <span class="leader"></span>
+        <span class="entry-amount">${fmt(e.amount)}</span>
+        <span class="entry-actions">
+          <button data-action="delete" data-kind="${kind}" data-id="${e.id}" title="Remove">✕</button>
+        </span>
+      </li>
+    `).join('');
+    el.querySelectorAll('button[data-action="delete"]').forEach(btn => {
+      btn.onclick = () => removeEntry(btn.dataset.kind, btn.dataset.id);
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function addEntry(kind) {
+    const labelInput = document.getElementById(kind === 'income' ? 'incomeLabel' : 'outLabel');
+    const amountInput = document.getElementById(kind === 'income' ? 'incomeAmount' : 'outAmount');
+    const dateInput = document.getElementById(kind === 'income' ? 'incomeDate' : 'outDate');
+    const freqInput = document.getElementById(kind === 'income' ? 'incomeFreq' : 'outFreq');
+
+    const label = labelInput.value.trim();
+    const amount = parseFloat(amountInput.value);
+    const date = dateInput.value || defaultDateFor(current);
+    const frequency = freqInput.value; // 'once' | 'weekly' | 'monthly'
+
+    if (!label) { labelInput.focus(); return; }
+    if (isNaN(amount) || amount <= 0) { amountInput.focus(); return; }
+
+    if (frequency === 'weekly') {
+      const seriesId = uid();
+      weeklyOccurrencesWithinSameMonth(date).forEach(dateIso => {
+        monthData[kind].push({ id: uid(), seriesId, label, amount, date: dateIso, frequency: 'weekly' });
+      });
+    } else {
+      monthData[kind].push({ id: uid(), seriesId: uid(), label, amount, date, frequency });
+    }
+
+    saveMonth();
+    render();
+  }
+
+  function removeEntry(kind, id) {
+    monthData[kind] = monthData[kind].filter(e => e.id !== id);
+    saveMonth();
+    render();
+  }
+
+  async function clearMonth() {
+    if (!confirm(`Clear all income and outgoings for ${monthLabel(current)}? This can't be undone.`)) return;
+    monthData = { income: [], outgoings: [], goals: monthData.goals };
+    await saveMonth();
+    render();
+    toast('Month cleared');
+  }
+
+  async function changeMonth(delta) {
+    current.setMonth(current.getMonth() + delta);
+    app.innerHTML = `<div class="loading">Turning the page…</div>`;
+    rememberLastViewedMonth();
+    monthData = await loadMonth(current);
+    render();
+  }
+
+  async function init() {
+    try {
+      const result = await ledger.getLastViewedMonth();
+      if (result) {
+        const [y, m] = result.split('-').map(Number);
+        if (y && m) current = new Date(y, m - 1, 1);
+      }
+    } catch (e) { /* no last-viewed month saved yet — start on the current month */ }
+
+    monthData = await loadMonth(current);
+    render();
+    rememberLastViewedMonth();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

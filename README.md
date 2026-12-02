@@ -1,0 +1,7 @@
+Install dependencies with Node.js 22.12.0 or later. With npm 12, run `npm install --allow-remote=root` to permit the direct SheetJS download; SheetJS publishes patched releases on its own CDN rather than the npm registry. The lockfile records the downloaded package's integrity.
+
+To create an updated .exe after code changes, run `npm run dist` from the project root. This repackages the app into dist/Budget Ledger-win32-x64, producing Budget Ledger.exe. better-sqlite3 includes a prebuilt Node-API binary for Windows x64, so it does not need an Electron rebuild. If the build fails with a folder-lock error, close any running Budget Ledger processes first, then rerun the command.
+
+For debugging and testing before packaging, use two layers. If you only want to check the HTML/CSS layout, open sales-ledger.html directly in a browser. That is useful for visual work, but Electron-specific code like window.ledger will not exist there. If you want to test the actual app behavior, run the Electron app with npm start or npm run dev, which loads sales-ledger.html through electron/main.js and gives you the full SQLite-backed experience.
+
+A practical workflow is: edit the code, open sales-ledger.html in a browser for quick visual checks, run npm start to test the real Electron app, and when it’s ready, run npm run dist to generate a fresh .exe.
