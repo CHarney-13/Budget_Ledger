@@ -331,6 +331,15 @@
     opacity: 0.6;
   }
   .entry-actions button:hover { opacity: 1; color: var(--ink); }
+  ul.entries li.editing { flex-wrap: wrap; align-items: center; }
+  ul.entries li.editing input {
+    font: inherit; font-size: 13px; padding: 3px 5px;
+    border: 1px solid var(--paper-line); border-radius: 3px;
+    background: transparent; color: var(--ink); min-width: 0;
+  }
+  ul.entries li.editing .edit-label { flex: 1 1 120px; }
+  ul.entries li.editing .edit-amount { width: 80px; }
+  ul.entries li.editing .edit-date { width: 130px; }
 
   .empty-row {
     font-size: 13px;
@@ -525,6 +534,7 @@
   current.setDate(1);
   let monthData = null; // { income: [], outgoings: [], goals: { savings } }
   let lastSavedAt = null;
+  let editingId = null;
 
   const app = document.getElementById('app');
   const toastEl = document.getElementById('toast');
@@ -896,13 +906,24 @@
       el.innerHTML = `<li class="empty-row" style="border:none;">Nothing added yet.</li>`;
       return;
     }
-    el.innerHTML = sorted.map(e => `
+    el.innerHTML = sorted.map(e => e.id === editingId ? `
+      <li data-id="${e.id}" class="editing">
+        <input class="edit-label" type="text" value="${escapeHtml(e.label).replace(/"/g, '&quot;')}" aria-label="Name">
+        <input class="edit-amount" type="number" step="0.01" min="0" value="${e.amount}" aria-label="Amount">
+        <input class="edit-date" type="date" value="${e.date || ''}" aria-label="Date">
+        <span class="entry-actions">
+          <button data-action="save" data-kind="${kind}" data-id="${e.id}" title="Save">✓</button>
+          <button data-action="cancel" title="Cancel">↩</button>
+        </span>
+      </li>
+    ` : `
       <li data-id="${e.id}">
         <span class="entry-date">${shortDate(e.date)}</span>
         <span class="entry-label">${e.frequency && e.frequency !== 'once' ? `<span class="recur-dot ${e.frequency === 'weekly' ? 'freq-weekly' : ''}" title="${e.frequency === 'weekly' ? 'Repeats weekly' : 'Repeats monthly'}"></span>` : ''}${escapeHtml(e.label)}</span>
         <span class="leader"></span>
         <span class="entry-amount">${fmt(e.amount)}</span>
         <span class="entry-actions">
+          <button data-action="edit" data-kind="${kind}" data-id="${e.id}" title="Edit">✎</button>
           <button data-action="delete" data-kind="${kind}" data-id="${e.id}" title="Remove">✕</button>
         </span>
       </li>
@@ -910,6 +931,31 @@
     el.querySelectorAll('button[data-action="delete"]').forEach(btn => {
       btn.onclick = () => removeEntry(btn.dataset.kind, btn.dataset.id);
     });
+    el.querySelectorAll('button[data-action="edit"]').forEach(btn => {
+      btn.onclick = () => { editingId = btn.dataset.id; render(); };
+    });
+    el.querySelectorAll('button[data-action="cancel"]').forEach(btn => {
+      btn.onclick = () => { editingId = null; render(); };
+    });
+    el.querySelectorAll('button[data-action="save"]').forEach(btn => {
+      btn.onclick = () => {
+        const li = btn.closest('li');
+        updateEntry(btn.dataset.kind, btn.dataset.id, {
+          label: li.querySelector('.edit-label').value.trim(),
+          amount: parseFloat(li.querySelector('.edit-amount').value),
+          date: li.querySelector('.edit-date').value
+        });
+      };
+    });
+    const editLi = el.querySelector('li.editing');
+    if (editLi) {
+      editLi.querySelectorAll('input').forEach(inp => {
+        inp.onkeydown = (ev) => {
+          if (ev.key === 'Enter') editLi.querySelector('button[data-action="save"]').click();
+          if (ev.key === 'Escape') { editingId = null; render(); }
+        };
+      });
+    }
   }
 
   function escapeHtml(str) {
@@ -943,6 +989,43 @@
 
     saveMonth();
     render();
+  }
+
+  // Edits name/amount/date. Recurring entries apply name and amount to the whole series in this month;
+  // date changes move a monthly entry, or shift a weekly series' cadence.
+  function updateEntry(kind, id, changes) {
+    const list = monthData[kind];
+    const entry = list.find(e => e.id === id);
+    if (!entry) return;
+    if (!changes.label) { toast('Name is required'); return; }
+    if (isNaN(changes.amount) || changes.amount <= 0) { toast('Enter a valid amount'); return; }
+    const date = changes.date || entry.date;
+
+    if (entry.frequency === 'weekly') {
+      const seriesId = entry.seriesId || entry.id;
+      const series = list.filter(e => (e.seriesId || e.id) === seriesId);
+      if (date !== entry.date) {
+        const deltaDays = Math.round((parseIso(date) - parseIso(entry.date)) / 86400000);
+        const first = series.map(e => e.date).sort()[0];
+        const newStart = parseIso(first);
+        newStart.setDate(newStart.getDate() + deltaDays);
+        monthData[kind] = list.filter(e => (e.seriesId || e.id) !== seriesId);
+        weeklyOccurrencesWithinSameMonth(toIso(newStart)).forEach(dateIso => {
+          monthData[kind].push({ id: uid(), seriesId, label: changes.label, amount: changes.amount, date: dateIso, frequency: 'weekly' });
+        });
+      } else {
+        series.forEach(e => { e.label = changes.label; e.amount = changes.amount; });
+      }
+    } else {
+      entry.label = changes.label;
+      entry.amount = changes.amount;
+      entry.date = date;
+    }
+
+    editingId = null;
+    saveMonth();
+    render();
+    toast('Entry updated');
   }
 
   function removeEntry(kind, id) {
